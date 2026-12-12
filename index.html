@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta e Solicitação de Cadastro de Produtos</title>
+<meta name="claude:search" content="Consulta de produtos cadastrados no Protheus (base mata010) por descrição, código ou NCM. Quando o produto não existe, o usuário monta uma solicitação de cadastro e gera a tabela (DESCRICAO, TIPO, UN, ARMAZEM, GRUPO, NCM) para copiar, baixar em CSV ou enviar por e-mail. Também chamado de buscador de produtos ou pedido de cadastro.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#5d6672;--bd:#d9dde3;--ac:#1f5fbf;--acx:#fff;--ok:#1d7a46;--okb:#e5f4ec;--wa:#8a5a00;--wab:#fff3d6;--er:#a32020;--erb:#fde8e8;--hd:#eef1f5}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2127;--tx:#e8ebef;--mut:#9aa4b0;--bd:#323943;--ac:#6ba3f5;--acx:#0b1220;--ok:#6fd49b;--okb:#17301f;--wa:#f0c15a;--wab:#352b10;--er:#f08a8a;--erb:#3a1c1c;--hd:#262c34}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+select{max-width:240px;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-size:13px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+.btn{display:inline-block;padding:9px 14px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:var(--acx);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.sec{background:transparent;color:var(--ac)}
+.btn.sm{padding:5px 9px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>div{flex:1 1 220px;min-width:0}
+.mut{color:var(--mut);font-size:13px}
+.tablebox{overflow-x:auto;border:1px solid var(--bd);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--bd);vertical-align:top}
+th{background:var(--hd);font-size:12px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.mono{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+.tag{display:inline-block;padding:1px 7px;border-radius:99px;background:var(--hd);font-size:12px}
+.msg{padding:10px 12px;border-radius:8px;margin:12px 0}
+.msg.ok{background:var(--okb);color:var(--ok)}
+.msg.wa{background:var(--wab);color:var(--wa)}
+.msg.er{background:var(--erb);color:var(--er)}
+.msg b{color:inherit}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.blank{color:var(--mut);font-style:italic}
+details{margin-top:12px}
+textarea.out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;height:140px;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Cadastro de Produtos</h1>
+<p class="sub">Pesquise se o produto já está cadastrado. Se não estiver, monte a solicitação e envie a tabela para o cadastro.</p>
+
+<section class="card" id="consulta">
+  <h2>1. Consultar produto</h2>
+  <label for="q">Descrição, código ou NCM (várias palavras = todas precisam aparecer)</label>
+  <input id="q" type="search" placeholder="Ex.: parafuso 12x50, rolamento 6203, 8482" autocomplete="off" disabled>
+  <div id="status" class="mut" style="margin-top:8px">Carregando base de produtos…</div>
+  <div id="resBox" hidden>
+    <div class="tablebox" style="margin-top:10px">
+      <table>
+        <thead><tr><th>Código</th><th>Descrição</th><th>Tipo</th><th>UN</th><th>Grupo</th><th>NCM</th></tr></thead>
+        <tbody id="resBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="simBox" hidden>
+    <h3 id="simTitle" style="font-size:15px;margin:16px 0 6px"></h3>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Similar</th><th>Código</th><th>Descrição</th><th>Tipo</th><th>UN</th><th>Grupo</th><th>NCM</th></tr></thead>
+        <tbody id="simBody"></tbody>
+      </table>
+    </div>
+    <p class="mut" style="margin:6px 0 0">A busca ignora marcas (ex.: FAG, SKF) e compara código/medida (ex.: 6203, 16X70). “não consta” indica o que o cadastro existente não tem em comum com o que você digitou.</p>
+  </div>
+  <div id="noRes" class="msg wa" hidden>
+    <b>Nenhum produto encontrado.</b> <span id="noResTxt"></span>
+    <div class="actions"><button class="btn sm" id="btnToReq" type="button">Solicitar cadastro deste produto</button></div>
+  </div>
+  <div id="foundHint" class="mut" hidden style="margin-top:10px">Não é nenhum destes? <button class="btn sec sm" id="btnToReq2" type="button">Solicitar cadastro</button></div>
+</section>
+
+<section class="card" id="importar">
+  <h2>2. Importar NF-e (XML)</h2>
+  <p class="mut" style="margin:0 0 8px">Envie o XML da nota. Cada item é comparado com a base: escolha usar um código existente ou solicitar o cadastro. Quem for “solicitar” entra automaticamente na tabela da solicitação (seção 4).</p>
+  <input id="xmlFile" type="file" accept=".xml,text/xml,application/xml" multiple disabled>
+  <div id="xmlStatus" class="mut" style="margin-top:8px"></div>
+  <div id="xmlBox" hidden>
+    <div class="tablebox" style="margin-top:10px">
+      <table>
+        <thead><tr><th>Item da nota</th><th>Produto da base (similares)</th><th>Ação</th></tr></thead>
+        <tbody id="xmlBody"></tbody>
+      </table>
+    </div>
+    <div id="xmlSummary" class="msg ok"></div>
+    <h3 style="font-size:15px;margin:14px 0 6px">Relação de códigos (itens que usarão cadastro existente)</h3>
+    <div id="xmlRelEmpty" class="mut">Nenhum item marcado para usar código existente.</div>
+    <div id="xmlRelBox" hidden>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>Item da nota</th><th>Código</th><th>Descrição cadastrada</th><th>UN</th><th>Tipo</th><th>Grupo</th><th>NCM</th></tr></thead>
+          <tbody id="xmlRelBody"></tbody>
+        </table>
+      </div>
+      <div class="actions"><button class="btn sec sm" id="btnCopyRel" type="button">Copiar relação</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="solicitacao">
+  <h2>3. Solicitar cadastro</h2>
+  <div class="row">
+    <div style="flex:2 1 320px"><label for="fDesc">Descrição do produto *</label><input id="fDesc" maxlength="100" placeholder="Ex.: PARAFUSO SEXTAVADO 12X50 ZINCADO"></div>
+    <div><label for="fNcm">NCM (se souber)</label><input id="fNcm" inputmode="numeric" maxlength="12" placeholder="8 dígitos"></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div><label for="fSol">Seu nome (solicitante)</label><input id="fSol" placeholder="Nome / setor"></div>
+    <div><label for="fObs">Observação (aplicação, referência do fornecedor…)</label><input id="fObs" placeholder="Opcional"></div>
+  </div>
+  <div class="actions"><button class="btn" id="btnAdd" type="button" disabled>Verificar e adicionar à solicitação</button><span class="mut">Tipo e Grupo são sugeridos a partir dos produtos parecidos já cadastrados (dá para ajustar na tabela).</span></div>
+  <div id="dupBox" hidden></div>
+  <div id="formMsg" hidden></div>
+</section>
+
+<section class="card" id="lista">
+  <h2>4. Tabela da solicitação <span class="tag" id="cnt">0 itens</span></h2>
+  <div id="emptyList" class="mut">Nenhum item adicionado ainda.</div>
+  <div id="listBox" hidden>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>DESCRICAO</th><th>TIPO</th><th>UN</th><th>ARMAZEM</th><th>GRUPO</th><th>NCM</th><th></th></tr></thead>
+        <tbody id="listBody"></tbody>
+      </table>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div><label for="fDest">E-mail de quem faz o cadastro</label><input id="fDest" type="email" placeholder="nome@empresa.com.br"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnCopy" type="button">Copiar tabela</button>
+      <button class="btn sec" id="btnCsv" type="button" hidden>Baixar CSV</button>
+      <button class="btn sec" id="btnTxt" type="button" hidden>Baixar TXT (sem cabeçalho)</button>
+      <a class="btn sec" id="btnMail" href="mailto:">Abrir e-mail pronto</a>
+      <button class="btn sec" id="btnCopySubj" type="button">Copiar assunto</button>
+      <button class="btn sec" id="btnCopyMsg" type="button">Copiar mensagem</button>
+      <button class="btn sec" id="btnClear" type="button">Limpar lista</button>
+    </div>
+    <div id="actMsg" class="mut" style="margin-top:8px"></div>
+    <details><summary class="mut">Ver texto da tabela (para copiar manualmente)</summary><textarea class="out" id="txtOut" readonly></textarea></details>
+    <p class="mut">“Abrir e-mail pronto” abre o programa de e-mail padrão do computador (para o Thunderbird, ele precisa estar definido como padrão no sistema). Se abrir outro programa ou não abrir nada, use “Copiar assunto” e “Copiar mensagem” e cole numa nova mensagem do Thunderbird.</p>
+  </div>
+</section>
+</div>
+
+<script>
+const TIPOS={AI:"ATIVO IMOBILIZADO",BN:"BENEFICIAMENTO",EM:"EMBALAGEM",GE:"GARANTIA ESTENDIDA",GG:"GASTOS GERAIS",GN:"GENERICO",IA:"INSUMO AGRICOLA",II:"INSUMO INDUSTRIAIS",IN:"PRODUTOS INDUSTRIAIS",IP:"INSUMO PECUARIA",KT:"KIT",MC:"MATERIAL DE CONSUMO",ME:"MERCADORIA",MM:"MATERIAIS MANFRO",MO:"MAO DE OBRA",MP:"MATERIA PRIMA",OI:"OUTROS INSUMOS",PA:"PRODUTO ACABADO",PI:"PRODUTO INTERMEDIARIO",PP:"PRODUTO EM PROCESSO",PV:"PRODUTO VEICULO",SL:"SELO DE CONTROLE",SM:"SEMENTES",SP:"SUBPRODUTO",SV:"SERVICO",TX:"IMPOSTOS E TAXAS"};
+const GRUPOS={"0110":"COMBUSTIVEL","0113":"EPIS EPC","0114":"CONSUMIVEIS","0119":"ADJUVANTE, OLEO MINERAL E ANTI","0120":"ADUBOS E FERTILIZANTES X","0140":"FERTILIZANTES FOLIARES","0142":"INOCULANTE BIOLOGICOS","0144":"MATEIRIAS PARA INFRAESTRUTURA","0145":"MEDICAMENTOS E VERMIFUGOS","0157":"SEMENTES","0162":"VACINA","0165":"PECAS EM GERAL","0166":"MATERIA PRIMA PECUARIA","0168":"FUNGICIDA","0169":"HERBICIDA","0170":"MATERIAIS E UTENSILIOS","0171":"INSETICIDA","0204":"TECNOLOGIA","0402":"ALIMENTACAO","0405":"MATERIAL DE ESCRITORIO"};
+const $=id=>document.getElementById(id);
+const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+const clean=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/\s+/g," ").trim();
+let DATA=[],IDX=[],items=[],lastQuery="",pending=null,dl=null,xrows=[];
+/* ---- similaridade: tokens ponderados por raridade (IDF), ignorando marcas ---- */
+const STOP=new Set("DE DO DA DOS DAS PARA P C COM E EM A O PC PCS UN FAG SKF TIMKEN NSK NTN KOYO INA NACHI".split(" "));
+function prep(s){
+  s=String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+  s=s.replace(/\bM(?=\d+\s*[X*])/g,"");          /* M16X70 -> 16X70 */
+  s=s.replace(/(\d)\s*[X*]\s*(\d)/g,"$1X$2");      /* 16 x 70 -> 16X70 */
+  s=s.replace(/\b(\d{1,2})[.,](\d{1,2})\b/g,"$1P$2"); /* 8.8 -> 8P8 */
+  return s.replace(/[^A-Z0-9]+/g," ").trim();
+}
+function toks(s){
+  const out=new Set();
+  for(const w of prep(s).split(" ")){
+    if(!w)continue;out.add(w);
+    const m=w.match(/^(\d+X\d+(?:X\d+)?)[A-Z]+$/)||w.match(/^(\d{3,6})[A-Z]/); /* 12X50MM -> 12X50 ; 30210FAG -> 30210 */
+    if(m)out.add(m[1]);
+  }
+  return out;
+}
+const DF=new Map();
+const hasD=w=>/\d/.test(w);
+const wt=w=>(DF.has(w)?Math.log(DATA.length/DF.get(w)):Math.log(DATA.length)*0.6)*(hasD(w)?1.5:1);
+const rare=w=>hasD(w)&&w.length>=4&&DF.has(w)&&DF.get(w)<=10;
+function findSimilar(text,limit,min,minTok){
+  const Q=[...toks(text)].filter(w=>!STOP.has(w));
+  if(Q.length<(minTok||2))return[];
+  const sq=Q.reduce((a,w)=>a+wt(w),0),R=Q.filter(rare),thr=R.length?min:Math.max(min,0.6),out=[];
+  for(let i=0;i<IDX.length;i++){
+    const t=IDX[i].t;let hit=0;
+    for(const w of Q)if(t.has(w))hit+=wt(w);
+    if(!hit)continue;
+    if(R.length&&!R.some(w=>t.has(w)))continue; /* com código/medida específico, exige que ele exista */
+    let sp=0;for(const w of t)sp+=wt(w);
+    const s=0.8*hit/sq+0.2*hit/sp;
+    if(s>=thr)out.push([s,i,Q.filter(w=>hasD(w)&&!t.has(w))]);
+  }
+  out.sort((a,b)=>b[0]-a[0]);return out.slice(0,limit);
+}
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+fetch("produtos.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  DATA=d;
+  IDX=d.map(r=>({h:norm(r[1])+" "+r[0]+" "+r[5].replace(/\D/g,""),t:toks(r[1])}));
+  for(const x of IDX)for(const w of x.t)DF.set(w,(DF.get(w)||0)+1);
+  GLIST=[...new Set(DATA.map(r=>r[4]).filter(Boolean).concat(Object.keys(GRUPOS)))].sort();
+  items.forEach(ensureGroup);save();render();
+  $("status").textContent=DATA.length.toLocaleString("pt-BR")+" produtos na base. Digite para pesquisar.";
+  $("q").disabled=false;$("xmlFile").disabled=false;$("btnAdd").disabled=false;$("q").focus();
+}).catch(()=>{$("status").textContent="Não foi possível carregar a base de produtos. Recarregue a página.";$("status").className="msg er"});
+
+function cell(tr,txt,cls){const td=document.createElement("td");td.textContent=txt;if(cls)td.className=cls;tr.appendChild(td);return td}
+function labeled(map,k){return map[k]?k+" - "+map[k]:k}
+
+/* ---- sugestão de TIPO e GRUPO: regra do usuário + votação dos produtos mais parecidos da base ---- */
+let GLIST=[];
+const TLIST=Object.keys(TIPOS).sort();
+function voteCol(top,col){
+  const votes=new Map();let total=0;
+  for(const [s,i] of top){const g=DATA[i][col];if(!g)continue;const w=s*s;votes.set(g,(votes.get(g)||0)+w);total+=w}
+  let best="",bw=0;for(const [g,w] of votes)if(w>bw){best=g;bw=w}
+  return best?{v:best,conf:bw/total}:{v:"",conf:0};
+}
+function suggestClass(desc){
+  const first=prep(desc).split(" ")[0]||"";
+  const Q=[...toks(desc)].filter(w=>!STOP.has(w)),top=[];
+  if(Q.length){
+    const sq=Q.reduce((a,w)=>a+wt(w),0);
+    for(let i=0;i<IDX.length;i++){
+      const t=IDX[i].t;let hit=0;
+      for(const w of Q)if(t.has(w))hit+=wt(w);
+      if(!hit)continue;
+      let sp=0;for(const w of t)sp+=wt(w);
+      const s=0.8*hit/sq+0.2*hit/sp;
+      if(s>=0.3)top.push([s,i]);
+    }
+    top.sort((a,b)=>b[0]-a[0]);
+  }
+  const k=top.slice(0,15),g=voteCol(k,4),t=voteCol(k,2);
+  const rule=(first==="PARAFUSO"||first==="ARRUELA"||first==="PORCA");
+  return{g:rule?"0144":g.v,gconf:rule?1:g.conf,gsrc:rule?"regra":"base",t:t.v,tconf:t.conf};
+}
+function ensureGroup(x){
+  if(x.grupo!==undefined&&x.grupo!==null&&x.tipo!==undefined&&x.tipo!==null)return;
+  const s=suggestClass(x.desc);
+  if(x.grupo===undefined||x.grupo===null){x.grupo=s.g;x.gconf=s.gconf;x.gsrc=s.gsrc}
+  if(x.tipo===undefined||x.tipo===null){x.tipo=s.t;x.tconf=s.tconf;x.tsrc="base"}
+}
+function simRows(list,bodyEl,withMiss){
+  for(const [s,i,miss] of list){const r=DATA[i],tr=document.createElement("tr");
+    cell(tr,Math.round(s*100)+"%","mono");cell(tr,r[0],"mono");
+    const td=cell(tr,r[1]);
+    if(withMiss&&miss.length){const sp=document.createElement("div");sp.className="mut";sp.textContent="não consta: "+miss.join(", ");td.appendChild(sp)}
+    cell(tr,r[2]);cell(tr,r[3]);cell(tr,labeled(GRUPOS,r[4]));cell(tr,r[5],"mono");bodyEl.appendChild(tr)}
+}
+function search(){
+  const q=$("q").value;lastQuery=q.trim();
+  const qt=norm(q).split(" ").filter(Boolean);
+  const body=$("resBody");body.textContent="";$("simBody").textContent="";
+  $("resBox").hidden=$("noRes").hidden=$("foundHint").hidden=$("simBox").hidden=true;
+  if(!qt.length){$("status").textContent=DATA.length.toLocaleString("pt-BR")+" produtos na base. Digite para pesquisar.";return}
+  let n=0,shown=0;const seen=new Set();
+  for(let i=0;i<IDX.length;i++){
+    const h=IDX[i].h;let ok=true;
+    for(const t of qt){if(!h.includes(t)){ok=false;break}}
+    if(!ok)continue;n++;
+    if(shown<150){shown++;seen.add(i);const r=DATA[i],tr=document.createElement("tr");
+      cell(tr,r[0],"mono");cell(tr,r[1]);cell(tr,r[2]);cell(tr,r[3]);cell(tr,labeled(GRUPOS,r[4]));cell(tr,r[5],"mono");body.appendChild(tr)}
+  }
+  const sims=findSimilar(q,15,0.4).filter(x=>!seen.has(x[1]));
+  if(n)$("resBox").hidden=false;
+  if(sims.length){simRows(sims,$("simBody"),true);$("simBox").hidden=false;
+    $("simTitle").textContent=n?"Também podem ser o mesmo produto (similares)":"Nenhum resultado exato. Produtos similares na base:"}
+  if(n||sims.length)$("foundHint").hidden=false;
+  if(n)$("status").textContent=n.toLocaleString("pt-BR")+" resultado(s)"+(n>shown?" — mostrando os "+shown+" primeiros; refine a busca":"")+(sims.length?" + "+sims.length+" similar(es)":"")+".";
+  else if(sims.length)$("status").textContent=sims.length+" produto(s) similar(es) encontrado(s).";
+  else{$("status").textContent="";$("noRes").hidden=false;$("noResTxt").textContent="Nada encontrado nem similar para “"+lastQuery+"”. Verifique a grafia ou solicite o cadastro."}
+}
+$("q").addEventListener("input",search);
+function goReq(){$("fDesc").value=clean(lastQuery);$("solicitacao").scrollIntoView({behavior:"smooth"});$("fDesc").focus()}
+$("btnToReq").onclick=goReq;$("btnToReq2").onclick=goReq;
+
+function msg(el,cls,txt){el.hidden=false;el.className="msg "+cls;el.textContent=txt}
+function tryAdd(){
+  const desc=clean($("fDesc").value),ncm=$("fNcm").value.replace(/\D/g,"");
+  $("dupBox").hidden=true;$("formMsg").hidden=true;pending=null;
+  if(!desc){msg($("formMsg"),"er","Informe a descrição do produto.");return}
+  if($("fNcm").value.trim()&&ncm.length!==8){msg($("formMsg"),"er","O NCM deve ter 8 dígitos (ou deixe em branco).");return}
+  if(items.some(x=>x.desc===desc)){msg($("formMsg"),"wa","Este item já está na sua lista.");return}
+  const sim=findSimilar(desc,5,0.6);
+  pending={desc,ncm,sol:$("fSol").value.trim(),obs:$("fObs").value.trim()};
+  if(!sim.length){commit();return}
+  const box=$("dupBox");box.hidden=false;box.className="msg wa";box.textContent="";
+  const b=document.createElement("b");b.textContent="Possível cadastro existente. ";box.appendChild(b);
+  box.appendChild(document.createTextNode("Confira se algum destes é o produto que você precisa:"));
+  const wrap=document.createElement("div");wrap.className="tablebox";wrap.style.marginTop="8px";
+  const tb=document.createElement("table");const body=document.createElement("tbody");
+  simRows(sim,body,true);
+  const th=document.createElement("thead"),thr=document.createElement("tr");
+  ["Similar","Código","Descrição","Tipo","UN","Grupo","NCM"].forEach(x=>{const e=document.createElement("th");e.textContent=x;thr.appendChild(e)});
+  th.appendChild(thr);tb.appendChild(th);tb.appendChild(body);wrap.appendChild(tb);box.appendChild(wrap);
+  const act=document.createElement("div");act.className="actions";
+  const b1=document.createElement("button");b1.className="btn sm";b1.type="button";b1.textContent="Já existe — não solicitar";
+  b1.onclick=()=>{pending=null;box.hidden=true;$("fDesc").value="";$("fNcm").value="";$("fObs").value=""};
+  const b2=document.createElement("button");b2.className="btn sec sm";b2.type="button";b2.textContent="É diferente — adicionar mesmo assim";
+  b2.onclick=commit;
+  act.appendChild(b1);act.appendChild(b2);box.appendChild(act);
+}
+function commit(){
+  if(!pending)return;ensureGroup(pending);items.push(pending);pending=null;
+  LS.set("cadprod_sol",$("fSol").value.trim());save();
+  $("dupBox").hidden=true;$("fDesc").value="";$("fNcm").value="";$("fObs").value="";
+  msg($("formMsg"),"ok","Item adicionado. Veja a tabela abaixo.");render();$("fDesc").focus();
+}
+$("btnAdd").onclick=tryAdd;
+$("fDesc").addEventListener("keydown",e=>{if(e.key==="Enter")tryAdd()});
+
+function save(){LS.set("cadprod_itens",JSON.stringify(items))}
+function rows(){return items.map(x=>[x.desc,x.tipo||"","UN","01",x.grupo||"",x.ncm])}
+const HEAD=["DESCRICAO","TIPO","UN","ARMAZEM","GRUPO","NCM"];
+function tsv(){return [HEAD].concat(rows()).map(r=>r.join("\t")).join("\r\n")}
+function csv(){const q=v=>/[;"\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;return "﻿"+[HEAD].concat(rows()).map(r=>r.map(q).join(";")).join("\r\n")}
+function txt(){return rows().map(r=>r.map(v=>String(v).replace(/;/g,",")).join(";")).join("\r\n")}
+function mailParts(){
+  const sol=($("fSol").value.trim()||items.map(x=>x.sol).find(Boolean)||"");
+  const obs=items.filter(x=>x.obs).map(x=>"- "+x.desc+": "+x.obs);
+  let body="Olá,\r\n\r\nSolicito o cadastro no sistema dos produtos abaixo (colunas separadas por tabulação):\r\n\r\n"+tsv();
+  if(obs.length)body+="\r\n\r\nObservações:\r\n"+obs.join("\r\n");
+  if(sol)body+="\r\n\r\nSolicitante: "+sol;
+  return{to:$("fDest").value.trim(),subject:"Solicitação de cadastro de produtos ("+items.length+" "+(items.length===1?"item":"itens")+")",body};
+}
+function mailHref(){
+  const m=mailParts();
+  return "mailto:"+encodeURIComponent(m.to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(m.subject)+"&body="+encodeURIComponent(m.body);
+}
+async function copyText(txt,okMsg,msgId){
+  const el=$(msgId||"actMsg");
+  try{await navigator.clipboard.writeText(txt);el.textContent=okMsg}
+  catch(e){
+    if(msgId){el.textContent="Não foi possível copiar automaticamente neste navegador."}
+    else{el.textContent="Não foi possível copiar automaticamente. Abra “Ver texto da tabela” abaixo e copie de lá.";document.querySelector("details").open=true;$("txtOut").select()}
+  }
+}
+function refreshOut(){$("txtOut").value=tsv();$("btnMail").href=mailHref()}
+function tipoCell(tr,x){
+  const td=document.createElement("td");
+  const sel=document.createElement("select");sel.setAttribute("aria-label","Tipo de "+x.desc);
+  sel.appendChild(new Option("a definir",""));
+  for(const t of TLIST)sel.appendChild(new Option(labeled(TIPOS,t),t));
+  if(x.tipo&&!TIPOS[x.tipo])sel.appendChild(new Option(x.tipo,x.tipo));
+  sel.value=x.tipo||"";
+  sel.onchange=()=>{x.tipo=sel.value;x.tsrc="manual";save();render()};
+  td.appendChild(sel);
+  if(x.tsrc==="base"){const s=document.createElement("div");s.className="mut";
+    s.textContent="sugerido pela base ("+Math.round((x.tconf||0)*100)+"%)"+((x.tconf||0)<0.6?" — revisar":"");td.appendChild(s)}
+  tr.appendChild(td);
+}
+function grupoCell(tr,x){
+  const td=document.createElement("td");
+  const sel=document.createElement("select");sel.setAttribute("aria-label","Grupo de "+x.desc);
+  sel.appendChild(new Option("a definir",""));
+  for(const g of GLIST)sel.appendChild(new Option(labeled(GRUPOS,g),g));
+  if(x.grupo&&!GLIST.includes(x.grupo))sel.appendChild(new Option(labeled(GRUPOS,x.grupo),x.grupo));
+  sel.value=x.grupo||"";
+  sel.onchange=()=>{x.grupo=sel.value;x.gsrc="manual";save();render()};
+  td.appendChild(sel);
+  if(x.gsrc==="regra"||x.gsrc==="base"){const s=document.createElement("div");s.className="mut";
+    s.textContent=(x.gsrc==="regra"?"regra: parafuso/porca/arruela":"sugerido pela base ("+Math.round((x.gconf||0)*100)+"%)")+(x.gsrc==="base"&&(x.gconf||0)<0.6?" — revisar":"");td.appendChild(s)}
+  tr.appendChild(td);
+}
+function render(){
+  const n=items.length;$("cnt").textContent=n+(n===1?" item":" itens");
+  $("emptyList").hidden=n>0;$("listBox").hidden=n===0;
+  const body=$("listBody");body.textContent="";
+  items.forEach((x,i)=>{const tr=document.createElement("tr");
+    cell(tr,x.desc);
+    tipoCell(tr,x);cell(tr,"UN");cell(tr,"01");grupoCell(tr,x);cell(tr,x.ncm||"a pesquisar",x.ncm?"mono":"blank");
+    const td=document.createElement("td");const bt=document.createElement("button");bt.className="btn sec sm";bt.type="button";bt.textContent="Remover";bt.setAttribute("aria-label","Remover "+x.desc);
+    bt.onclick=()=>{const r=x.xml?xrows.find(y=>y.desc===x.desc):null;items.splice(i,1);if(r){r.act="";xmlRender()}save();render()};td.appendChild(bt);tr.appendChild(td);body.appendChild(tr)});
+  if(n)refreshOut();
+}
+$("btnCopy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(tsv());$("actMsg").textContent="Tabela copiada. Cole no e-mail ou no Excel."}
+  catch(e){$("actMsg").textContent="Não foi possível copiar automaticamente. Abra “Ver texto da tabela” abaixo e copie de lá.";document.querySelector("details").open=true;$("txtOut").select()}
+};
+$("btnCopySubj").onclick=()=>copyText(mailParts().subject,"Assunto copiado.");
+$("btnCopyMsg").onclick=()=>copyText(mailParts().body,"Mensagem copiada. Cole no corpo de um novo e-mail (Thunderbird).");
+$("btnTxt").onclick=async()=>{
+  if(!dl)return;
+  try{await dl.save({filename:"solicitacao-cadastro-"+new Date().toISOString().slice(0,10)+".txt",data:txt()});$("actMsg").textContent="Arquivo TXT salvo."}
+  catch(e){$("actMsg").textContent=(e&&e.code==="declined")?"Download cancelado.":"Não foi possível baixar o arquivo aqui. Use “Copiar tabela”."}
+};
+$("btnCsv").onclick=async()=>{
+  if(!dl)return;
+  try{await dl.save({filename:"solicitacao-cadastro-"+new Date().toISOString().slice(0,10)+".csv",data:csv()});$("actMsg").textContent="Arquivo CSV salvo."}
+  catch(e){$("actMsg").textContent=(e&&e.code==="declined")?"Download cancelado.":"Não foi possível baixar o arquivo aqui. Use “Copiar tabela”."}
+};
+$("btnClear").onclick=()=>{if(!items.length)return;if($("btnClear").dataset.c==="1"){items=[];xrows=[];$("xmlBox").hidden=true;$("xmlStatus").textContent="";save();render();$("btnClear").textContent="Limpar lista";$("btnClear").dataset.c="";$("actMsg").textContent=""}else{$("btnClear").textContent="Confirmar limpeza";$("btnClear").dataset.c="1";setTimeout(()=>{$("btnClear").textContent="Limpar lista";$("btnClear").dataset.c=""},4000)}};
+$("fDest").addEventListener("input",()=>{LS.set("cadprod_dest",$("fDest").value);if(items.length)$("btnMail").href=mailHref()});
+$("fSol").addEventListener("input",()=>{if(items.length)$("btnMail").href=mailHref()});
+
+
+/* ---- Importação de NF-e (XML) ---- */
+function parseNfe(txt){
+  const doc=new DOMParser().parseFromString(txt,"application/xml");
+  if(doc.getElementsByTagName("parsererror").length)throw new Error("arquivo XML inválido");
+  const first=(el,tag)=>el?el.getElementsByTagNameNS("*",tag)[0]:null;
+  const val=(el,tag)=>{const n=first(el,tag);return n?n.textContent.trim():""};
+  const dets=[...doc.getElementsByTagNameNS("*","det")];
+  if(!dets.length)throw new Error("não encontrei itens de NF-e (tag det)");
+  const nf=val(first(doc,"ide"),"nNF"),forn=val(first(doc,"emit"),"xNome");
+  return dets.map(d=>{const p=first(d,"prod");return{cprod:val(p,"cProd"),xprod:val(p,"xProd"),ncm:val(p,"NCM").replace(/\D/g,""),un:val(p,"uCom"),q:val(p,"qCom"),nf,forn}}).filter(x=>x.xprod);
+}
+function obsXml(r){return "NF-e "+(r.nf||"s/n")+(r.forn?" - "+r.forn:"")+(r.cprod?"; cód. fornecedor "+r.cprod:"")}
+function syncXml(){
+  items=items.filter(x=>!x.xml);
+  const seen=new Set(items.map(x=>x.desc));let added=0;
+  for(const r of xrows){
+    if(r.act!=="solicitar"||seen.has(r.desc))continue;
+    seen.add(r.desc);
+    const x={desc:r.desc,ncm:r.ncm.length===8?r.ncm:"",sol:$("fSol").value.trim(),obs:obsXml(r),xml:true};
+    ensureGroup(x);items.push(x);added++;
+  }
+  save();render();return added;
+}
+function xmlRadio(name,val,label,checked,disabled,onch){
+  const l=document.createElement("label");l.style.cssText="display:block;margin:0 0 4px;color:var(--tx);font-size:14px;cursor:pointer";
+  const i=document.createElement("input");i.type="radio";i.name=name;i.value=val;i.checked=checked;i.disabled=disabled;i.style.cssText="width:auto;margin-right:6px";i.onchange=onch;
+  l.appendChild(i);l.appendChild(document.createTextNode(label));return l;
+}
+function xmlRender(){
+  const body=$("xmlBody");body.textContent="";
+  xrows.forEach((r,idx)=>{
+    const tr=document.createElement("tr");
+    const td1=document.createElement("td");
+    const b=document.createElement("b");b.textContent=r.desc;td1.appendChild(b);
+    const m=document.createElement("div");m.className="mut";
+    m.textContent=["NCM "+(r.ncm||"-"),r.q?("qtd "+Number(r.q)+" "+r.un):"",r.cprod?("cód. forn. "+r.cprod):""].filter(Boolean).join(" · ");
+    td1.appendChild(m);tr.appendChild(td1);
+    const td2=document.createElement("td");
+    if(r.cands.length){
+      const sel=document.createElement("select");sel.style.cssText="width:100%;max-width:440px";sel.setAttribute("aria-label","Produto da base para "+r.desc);
+      r.cands.forEach(([s,i],ci)=>sel.appendChild(new Option(DATA[i][0]+" - "+DATA[i][1]+" ("+Math.round(s*100)+"%)",String(ci))));
+      sel.value=String(r.pick);
+      sel.onchange=()=>{r.pick=+sel.value;xmlRender()};
+      td2.appendChild(sel);
+      const [,i,miss]=r.cands[r.pick],p=DATA[i];
+      const d=document.createElement("div");d.className="mut";
+      let t="Tipo "+p[2]+" · Grupo "+p[4]+" · NCM "+p[5]+" · UN "+p[3];
+      if(miss.length)t+=" · não consta: "+miss.join(", ");
+      if(r.ncm&&p[5]&&p[5].replace(/\D/g,"").slice(0,4)!==r.ncm.slice(0,4))t+=" · ATENÇÃO: NCM diferente da nota";
+      d.textContent=t;td2.appendChild(d);
+    }else{const e=document.createElement("span");e.className="blank";e.textContent="Sem similar na base";td2.appendChild(e)}
+    tr.appendChild(td2);
+    const td3=document.createElement("td");td3.style.whiteSpace="nowrap";
+    const name="xact"+idx;
+    td3.appendChild(xmlRadio(name,"usar","Usar código",r.act==="usar",!r.cands.length,()=>{r.act="usar";xmlUpdate()}));
+    td3.appendChild(xmlRadio(name,"solicitar","Solicitar cadastro",r.act==="solicitar",false,()=>{r.act="solicitar";xmlUpdate()}));
+    tr.appendChild(td3);body.appendChild(tr);
+  });
+  xmlUpdate();
+}
+function xmlUpdate(){
+  const rel=$("xmlRelBody");rel.textContent="";
+  let nu=0,ns=0;
+  for(const r of xrows){
+    if(r.act==="usar"&&r.cands.length){nu++;const p=DATA[r.cands[r.pick][1]],tr=document.createElement("tr");
+      cell(tr,r.desc);cell(tr,p[0],"mono");cell(tr,p[1]);cell(tr,p[3]);cell(tr,p[2]);cell(tr,p[4]);cell(tr,p[5],"mono");rel.appendChild(tr)}
+    else if(r.act==="solicitar")ns++;
+  }
+  const added=syncXml();
+  $("xmlRelBox").hidden=!nu;$("xmlRelEmpty").hidden=nu>0;
+  const pend=xrows.length-nu-ns;
+  $("xmlSummary").textContent=xrows.length+" item(ns) na nota: "+nu+" com código existente, "+added+" enviado(s) para a tabela de solicitação (seção 4)"+(pend>0?", "+pend+" sem ação escolhida":"")+(ns>added?" ("+(ns-added)+" repetido(s) ignorado(s))":"")+".";
+}
+async function importFiles(files){
+  $("xmlStatus").textContent="Lendo arquivo(s)…";$("xmlBox").hidden=true;
+  const all=[],errs=[];
+  for(const f of files){try{all.push(...parseNfe(await f.text()))}catch(e){errs.push(f.name+": "+e.message)}}
+  if(!all.length){$("xmlStatus").textContent="Nenhum item lido. "+errs.join(" | ");return}
+  xrows=[];let k=0;
+  for(const p of all){
+    const desc=clean(p.xprod),c=findSimilar(desc,5,0.4,1);
+    xrows.push({desc,ncm:p.ncm,un:p.un,q:p.q,cprod:p.cprod,nf:p.nf,forn:p.forn,cands:c,pick:0,act:(c[0]&&c[0][0]>=0.85)?"usar":"solicitar"});
+    if(++k%10===0){$("xmlStatus").textContent="Comparando itens… "+k+"/"+all.length;await new Promise(r=>setTimeout(r))}
+  }
+  $("xmlStatus").textContent=all.length+" item(ns) lido(s)."+(errs.length?" Avisos: "+errs.join(" | "):"");
+  $("xmlBox").hidden=false;xmlRender();
+}
+$("xmlFile").addEventListener("change",e=>{const f=[...e.target.files];if(f.length)importFiles(f);e.target.value=""});
+$("btnCopyRel").onclick=()=>{
+  const lines=[["ITEM NF","CODIGO","DESCRICAO CADASTRADA","UN"].join("\t")];
+  for(const r of xrows)if(r.act==="usar"&&r.cands.length){const p=DATA[r.cands[r.pick][1]];lines.push([r.desc,p[0],p[1],p[3]].join("\t"))}
+  copyText(lines.join("\r\n"),"Relação copiada. Cole no Excel ou no e-mail.","xmlStatus");
+};
+try{const s=JSON.parse(LS.get("cadprod_itens")||"[]");if(Array.isArray(s))items=s.filter(x=>x&&typeof x.desc==="string")}catch(e){}
+$("fSol").value=LS.get("cadprod_sol")||"";$("fDest").value=LS.get("cadprod_dest")||"";
+render();
+if(window.claude&&claude.use){claude.use("downloads").then(d=>{if(d){dl=d;$("btnCsv").hidden=false;$("btnTxt").hidden=false}}).catch(()=>{})}
+</script>
+</body>
+</html>
