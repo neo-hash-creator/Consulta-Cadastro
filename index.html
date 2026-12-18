@@ -4,63 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Consulta e Solicitação de Cadastro de Produtos</title>
-<meta name="claude:search" content="Consulta de produtos cadastrados no Protheus (base mata010) por descrição, código ou NCM. Quando o produto não existe, o usuário monta uma solicitação de cadastro e gera a tabela (DESCRICAO, TIPO, UN, ARMAZEM, GRUPO, NCM) para copiar, baixar em CSV ou enviar por e-mail. Também chamado de buscador de produtos ou pedido de cadastro.">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#5d6672;--bd:#d9dde3;--ac:#1f5fbf;--acx:#fff;--ok:#1d7a46;--okb:#e5f4ec;--wa:#8a5a00;--wab:#fff3d6;--er:#a32020;--erb:#fde8e8;--hd:#eef1f5}
-@media (prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2127;--tx:#e8ebef;--mut:#9aa4b0;--bd:#323943;--ac:#6ba3f5;--acx:#0b1220;--ok:#6fd49b;--okb:#17301f;--wa:#f0c15a;--wab:#352b10;--er:#f08a8a;--erb:#3a1c1c;--hd:#262c34}}
+:root{color-scheme:light;--bg:#f2f5f9;--card:#fff;--tx:#172033;--mut:#667085;--bd:#dce3ec;--ac:#1959a8;--ac2:#0e427f;--acx:#fff;--ok:#176b43;--okb:#e7f5ed;--wa:#805300;--wab:#fff5dd;--er:#a12b2b;--erb:#fff0ef;--hd:#f4f7fb;--shadow:0 14px 34px rgba(28,48,78,.07)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10151d;--card:#171e28;--tx:#e7edf6;--mut:#9ba8ba;--bd:#2c3746;--ac:#77adf3;--ac2:#9bc5ff;--acx:#0c1521;--ok:#82d7a6;--okb:#183627;--wa:#f2cb70;--wab:#382e18;--er:#ff9a94;--erb:#3e2224;--hd:#202a37;--shadow:0 14px 34px rgba(0,0,0,.22)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:22px;margin:0 0 4px}
-h2{font-size:17px;margin:0 0 10px}
-.sub{color:var(--mut);margin:0 0 18px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px}
-input,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
-select{max-width:240px;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-size:13px}
-input:focus,textarea:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
-label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
-.btn{display:inline-block;padding:9px 14px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:var(--acx);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,rgba(46,112,187,.11),transparent 42%),var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.wrap{max-width:1160px;margin:0 auto;padding:30px 22px 72px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:0 0 20px}
+.eyebrow{margin:0 0 7px;color:var(--ac);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.025em;margin:0 0 8px}
+h2{font-size:18px;line-height:1.3;margin:0}
+h3{font-size:15px}
+.sub{max-width:680px;color:var(--mut);margin:0}
+.base-meta{display:flex;align-items:center;gap:9px;flex:0 0 auto;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:9px 13px;color:var(--mut);font-size:12px;box-shadow:var(--shadow)}
+.base-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--okb)}
+.steps{display:flex;gap:8px;overflow-x:auto;padding:4px 0 18px;margin:0 0 2px}
+.steps a{display:flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none;color:var(--mut);font-size:13px;font-weight:650;padding:8px 12px;border:1px solid var(--bd);border-radius:999px;background:var(--card)}
+.steps a:hover{color:var(--ac);border-color:var(--ac)}
+.steps b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hd);color:var(--ac);font-size:11px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.section-index{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:10px;background:var(--hd);color:var(--ac);font-size:12px;font-weight:800}
+input,textarea{width:100%;padding:11px 13px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+select{max-width:260px;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;font-size:13px}
+input:focus-visible,textarea:focus-visible,select:focus-visible,.btn:focus-visible,.steps a:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 36%,transparent);outline-offset:2px}
+label{display:block;font-size:13px;font-weight:650;color:var(--mut);margin:0 0 5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 15px;border-radius:9px;border:1px solid var(--ac);background:var(--ac);color:var(--acx);font:inherit;font-weight:700;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,transform .15s}
+.btn:hover{background:var(--ac2);border-color:var(--ac2)}
+.btn:active{transform:translateY(1px)}
 .btn.sec{background:transparent;color:var(--ac)}
-.btn.sm{padding:5px 9px;font-size:13px}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
-.row{display:flex;gap:12px;flex-wrap:wrap}
+.btn.sec:hover{background:var(--hd)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.row{display:flex;gap:14px;flex-wrap:wrap}
 .row>div{flex:1 1 220px;min-width:0}
 .mut{color:var(--mut);font-size:13px}
-.tablebox{overflow-x:auto;border:1px solid var(--bd);border-radius:8px}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--bd);vertical-align:top}
-th{background:var(--hd);font-size:12px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.field-help{margin:6px 0 0;color:var(--mut);font-size:12px}
+.tablebox{overflow:auto;border:1px solid var(--bd);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:10px 11px;text-align:left;border-bottom:1px solid var(--bd);vertical-align:top}
+th{position:sticky;top:0;background:var(--hd);font-size:11px;color:var(--mut);font-weight:750;text-transform:uppercase;letter-spacing:.055em;white-space:nowrap;z-index:1}
+tbody tr:hover{background:color-mix(in srgb,var(--hd) 55%,transparent)}
 tr:last-child td{border-bottom:0}
-td.mono{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
-.tag{display:inline-block;padding:1px 7px;border-radius:99px;background:var(--hd);font-size:12px}
-.msg{padding:10px 12px;border-radius:8px;margin:12px 0}
+td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--hd);font-size:12px;font-weight:700}
+.msg{padding:11px 13px;border-radius:10px;margin:12px 0}
 .msg.ok{background:var(--okb);color:var(--ok)}
 .msg.wa{background:var(--wab);color:var(--wa)}
 .msg.er{background:var(--erb);color:var(--er)}
 .msg b{color:inherit}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;align-items:center}
 .blank{color:var(--mut);font-style:italic}
-details{margin-top:12px}
-textarea.out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;height:140px;margin-top:8px}
+details{margin-top:13px}
+textarea.out{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;height:140px;margin-top:8px}
 [hidden]{display:none!important}
+@media(max-width:720px){.wrap{padding:20px 14px 48px}.hero{display:block}.base-meta{display:inline-flex;margin-top:14px}.card{padding:17px;border-radius:13px}.steps{margin-right:-14px;padding-right:14px}.row>div{flex-basis:100%}.actions>.btn{flex:1 1 145px}table{font-size:12px}th,td{padding:8px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
-  <img src="./logo.png" alt="Logo da Empresa" style="height:48px;width:auto;object-fit:contain">
+<header class="hero">
   <div>
-    <h1 style="margin:0 0 2px">Cadastro de Produtos</h1>
-    <p class="sub" style="margin:0">Pesquise se o produto já está cadastrado. Se não estiver, monte a solicitação e envie a tabela para o cadastro.</p>
+    <p class="eyebrow">Protheus · Cadastro de produtos</p>
+    <h1>Consulta e solicitação</h1>
+    <p class="sub">Confira a base antes de solicitar. Se o produto não estiver cadastrado, prepare o arquivo de importação e envie ao responsável.</p>
   </div>
-</div>
+  <div class="base-meta"><span class="base-dot"></span><span id="baseMeta">Consultando atualização da base…</span></div>
+</header>
+<nav class="steps" aria-label="Etapas da solicitação">
+  <a href="#consulta"><b>1</b>Buscar produto</a>
+  <a href="#importar"><b>2</b>Importar NF-e</a>
+  <a href="#solicitacao"><b>3</b>Informar produto</a>
+  <a href="#lista"><b>4</b>Revisar e enviar</a>
+</nav>
 
 <section class="card" id="consulta">
-  <h2>1. Consultar produto</h2>
-  <label for="q">Descrição, código ou NCM (várias palavras = todas precisam aparecer)</label>
-  <input id="q" type="search" placeholder="Ex.: parafuso 12x50, rolamento 6203, 8482" autocomplete="off" disabled>
-  <div id="status" class="mut" style="margin-top:8px">Carregando base de produtos…</div>
+  <h2><span class="section-index">01</span>Consultar produto</h2>
+  <label for="q">Descrição ou código (várias palavras = todas precisam aparecer)</label>
+  <input id="q" type="search" placeholder="Ex.: parafuso 12x50, rolamento 6203" autocomplete="off" disabled>
+  <div id="status" class="mut" style="margin-top:8px" aria-live="polite">Carregando base de produtos…</div>
   <div id="resBox" hidden>
     <div class="tablebox" style="margin-top:10px">
       <table>
@@ -73,11 +97,11 @@ textarea.out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;he
     <h3 id="simTitle" style="font-size:15px;margin:16px 0 6px"></h3>
     <div class="tablebox">
       <table>
-        <thead><tr><th>Similar</th><th>Código</th><th>Descrição</th><th>Tipo</th><th>UN</th><th>Grupo</th><th>NCM</th></tr></thead>
+        <thead><tr><th>Similaridade</th><th>Código</th><th>Descrição</th><th>Tipo</th><th>UN</th><th>Grupo</th><th>NCM</th></tr></thead>
         <tbody id="simBody"></tbody>
       </table>
     </div>
-    <p class="mut" style="margin:6px 0 0">A busca ignora marcas (ex.: FAG, SKF) e compara código/medida (ex.: 6203, 16X70). “não consta” indica o que o cadastro existente não tem em comum com o que você digitou.</p>
+    <p class="field-help" style="margin-top:8px">A busca ignora algumas marcas e compara códigos e medidas. O percentual é uma estimativa de similaridade; confirme o produto antes de decidir.</p>
   </div>
   <div id="noRes" class="msg wa" hidden>
     <b>Nenhum produto encontrado.</b> <span id="noResTxt"></span>
@@ -87,10 +111,10 @@ textarea.out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;he
 </section>
 
 <section class="card" id="importar">
-  <h2>2. Importar NF-e (XML)</h2>
-  <p class="mut" style="margin:0 0 8px">Envie o XML da nota. Cada item é comparado com a base: escolha usar um código existente ou solicitar o cadastro. Quem for “solicitar” entra automaticamente na tabela da solicitação (seção 4).</p>
+  <h2><span class="section-index">02</span>Importar NF-e (XML)</h2>
+  <p class="mut" style="margin:0 0 10px">Importe um ou mais XMLs. Revise cada item: use um cadastro existente ou marque para solicitar. Novas importações serão somadas às anteriores nesta sessão.</p>
   <input id="xmlFile" type="file" accept=".xml,text/xml,application/xml" multiple disabled>
-  <div id="xmlStatus" class="mut" style="margin-top:8px"></div>
+  <div id="xmlStatus" class="mut" style="margin-top:8px" aria-live="polite"></div>
   <div id="xmlBox" hidden>
     <div class="tablebox" style="margin-top:10px">
       <table>
@@ -114,10 +138,11 @@ textarea.out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;he
 </section>
 
 <section class="card" id="solicitacao">
-  <h2>3. Solicitar cadastro</h2>
+  <h2><span class="section-index">03</span>Solicitar cadastro</h2>
   <div class="row">
     <div style="flex:2 1 320px"><label for="fDesc">Descrição do produto *</label><input id="fDesc" maxlength="100" placeholder="Ex.: PARAFUSO SEXTAVADO 12X50 ZINCADO"></div>
-    <div><label for="fNcm">NCM (se souber)</label><input id="fNcm" inputmode="numeric" maxlength="12" placeholder="8 dígitos"></div>
+    <div><label for="fNcm">NCM (se souber)</label><input id="fNcm" inputmode="numeric" maxlength="12" placeholder="Opcional">
+      <p class="field-help">Informativo; o NCM não participa da decisão de produto existente ou novo.</p></div>
   </div>
   <div class="row" style="margin-top:10px">
     <div><label for="fSol">Seu nome (solicitante)</label><input id="fSol" placeholder="Nome / setor"></div>
@@ -129,30 +154,28 @@ textarea.out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;he
 </section>
 
 <section class="card" id="lista">
-  <h2>4. Tabela da solicitação <span class="tag" id="cnt">0 itens</span></h2>
-  <div id="emptyList" class="mut">Nenhum item adicionado ainda.</div>
+  <h2><span class="section-index">04</span>Revisar e enviar <span class="tag" id="cnt">0 itens</span></h2>
+  <div id="sendStatus" class="msg ok" role="status" aria-live="polite" hidden></div>
+  <div id="saveStatus" class="field-help" aria-live="polite">A lista é salva neste navegador.</div>
+  <div id="emptyList" class="mut" style="margin-top:10px">Nenhum item adicionado ainda.</div>
   <div id="listBox" hidden>
+    <p id="sendInfo" class="field-help">O arquivo TXT sem cabeçalho será anexado e enviado ao endereço configurado no servidor.</p>
     <div class="tablebox">
       <table>
         <thead><tr><th>DESCRICAO</th><th>TIPO</th><th>UN</th><th>ARMAZEM</th><th>GRUPO</th><th>NCM</th><th></th></tr></thead>
         <tbody id="listBody"></tbody>
       </table>
     </div>
-    <div class="row" style="margin-top:12px">
-      <div><label for="fDest">E-mail de quem faz o cadastro</label><input id="fDest" type="email" placeholder="nome@empresa.com.br"></div>
-    </div>
     <div class="actions">
-      <button class="btn" id="btnCopy" type="button">Copiar tabela</button>
-      <button class="btn sec" id="btnCsv" type="button" hidden>Baixar CSV</button>
-      <button class="btn sec" id="btnTxt" type="button" hidden>Baixar TXT (sem cabeçalho)</button>
-      <a class="btn sec" id="btnMail" href="mailto:">Abrir e-mail pronto</a>
-      <button class="btn sec" id="btnCopySubj" type="button">Copiar assunto</button>
-      <button class="btn sec" id="btnCopyMsg" type="button">Copiar mensagem</button>
+      <button class="btn" id="btnSend" type="button">Enviar arquivo por e-mail</button>
+      <button class="btn sec" id="btnCopy" type="button">Copiar tabela</button>
+      <button class="btn sec" id="btnTxt" type="button">Baixar TXT para o Protheus</button>
+      <button class="btn sec" id="btnCsv" type="button">Baixar CSV</button>
       <button class="btn sec" id="btnClear" type="button">Limpar lista</button>
     </div>
     <div id="actMsg" class="mut" style="margin-top:8px"></div>
     <details><summary class="mut">Ver texto da tabela (para copiar manualmente)</summary><textarea class="out" id="txtOut" readonly></textarea></details>
-    <p class="mut">“Abrir e-mail pronto” abre o programa de e-mail padrão do computador (para o Thunderbird, ele precisa estar definido como padrão no sistema). Se abrir outro programa ou não abrir nada, use “Copiar assunto” e “Copiar mensagem” e cole numa nova mensagem do Thunderbird.</p>
+    <p class="mut">Se o envio automático estiver indisponível, baixe o TXT e encaminhe-o manualmente ao responsável pelo cadastro.</p>
   </div>
 </section>
 </div>
@@ -161,15 +184,22 @@ textarea.out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;he
 const TIPOS={AI:"ATIVO IMOBILIZADO",BN:"BENEFICIAMENTO",EM:"EMBALAGEM",GE:"GARANTIA ESTENDIDA",GG:"GASTOS GERAIS",GN:"GENERICO",IA:"INSUMO AGRICOLA",II:"INSUMO INDUSTRIAIS",IN:"PRODUTOS INDUSTRIAIS",IP:"INSUMO PECUARIA",KT:"KIT",MC:"MATERIAL DE CONSUMO",ME:"MERCADORIA",MM:"MATERIAIS MANFRO",MO:"MAO DE OBRA",MP:"MATERIA PRIMA",OI:"OUTROS INSUMOS",PA:"PRODUTO ACABADO",PI:"PRODUTO INTERMEDIARIO",PP:"PRODUTO EM PROCESSO",PV:"PRODUTO VEICULO",SL:"SELO DE CONTROLE",SM:"SEMENTES",SP:"SUBPRODUTO",SV:"SERVICO",TX:"IMPOSTOS E TAXAS"};
 const GRUPOS={"0110":"COMBUSTIVEL","0113":"EPIS EPC","0114":"CONSUMIVEIS","0119":"ADJUVANTE, OLEO MINERAL E ANTI","0120":"ADUBOS E FERTILIZANTES X","0140":"FERTILIZANTES FOLIARES","0142":"INOCULANTE BIOLOGICOS","0144":"MATEIRIAS PARA INFRAESTRUTURA","0145":"MEDICAMENTOS E VERMIFUGOS","0157":"SEMENTES","0162":"VACINA","0165":"PECAS EM GERAL","0166":"MATERIA PRIMA PECUARIA","0168":"FUNGICIDA","0169":"HERBICIDA","0170":"MATERIAIS E UTENSILIOS","0171":"INSETICIDA","0204":"TECNOLOGIA","0402":"ALIMENTACAO","0405":"MATERIAL DE ESCRITORIO"};
 const $=id=>document.getElementById(id);
-const norm=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
-const clean=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/\s+/g," ").trim();
+const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+const clean=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\s+/g," ").trim();
 let DATA=[],IDX=[],items=[],lastQuery="",pending=null,dl=null,xrows=[];
+const MINSIM=0.7; /* similaridade mínima para sugerir item já cadastrado */
+/* identificadores de variação (cor, tamanho, lado, macho/fêmea): itens com identificadores diferentes NÃO são o mesmo produto (ex.: FUSIVEL MEDIO x FUSIVEL MINI). Manter igual ao ATRIB do duplicados.py */
+const ATRIB={AMARELO:"AMARELO",AMARELA:"AMARELO",AMAR:"AMARELO",AZUL:"AZUL",BRANCO:"BRANCO",BRANCA:"BRANCO",BCO:"BRANCO",BRC:"BRANCO",BRANC:"BRANCO",PRETO:"PRETO",PRETA:"PRETO",PRET:"PRETO",PRT:"PRETO",CINZA:"CINZA",CINZ:"CINZA",VERDE:"VERDE",VERD:"VERDE",VERMELHO:"VERMELHO",VERMELHA:"VERMELHO",VERM:"VERMELHO",VRM:"VERMELHO",VERMEL:"VERMELHO",LARANJA:"LARANJA",LARAN:"LARANJA",MARROM:"MARROM",MARR:"MARROM",ROSA:"ROSA",ROXO:"ROXO",PRATA:"PRATA",DOURADO:"DOURADO",INCOLOR:"INCOLOR",TRANSPARENTE:"TRANSPARENTE",MINI:"MINI",MICRO:"MICRO",MEDIO:"MEDIO",MEDIA:"MEDIO",MED:"MEDIO",MAXI:"MAXI",GRANDE:"GRANDE",GDE:"GRANDE",PEQUENO:"PEQUENO",PEQUENA:"PEQUENO",PEQ:"PEQUENO",CURTO:"CURTO",CURTA:"CURTO",LONGO:"LONGO",LONGA:"LONGO",DIREITO:"DIREITO",DIREITA:"DIREITO",DIR:"DIREITO",LD:"DIREITO",ESQUERDO:"ESQUERDO",ESQUERDA:"ESQUERDO",ESQ:"ESQUERDO",LE:"ESQUERDO",MACHO:"MACHO",FEMEA:"FEMEA",SUPERIOR:"SUPERIOR",INFERIOR:"INFERIOR",DIANTEIRO:"DIANTEIRO",DIANTEIRA:"DIANTEIRO",TRASEIRO:"TRASEIRO",TRASEIRA:"TRASEIRO"};
+const attrs=s=>{const o=new Set();for(const w of prep(s).split(" "))if(ATRIB[w])o.add(ATRIB[w]);return o};
+const sameAttr=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
+const isRef=w=>w.length>=5&&/^[A-Z0-9]+$/.test(w)&&/\d/.test(w)&&/[A-Z]/.test(w)&&!/^\d+(X\d+)+[A-Z]*$/.test(w)&&!/^\d+[A-Z]{1,3}$/.test(w); /* código de referência (RE546336, AN205474); exclui medidas */
 /* ---- similaridade: tokens ponderados por raridade (IDF), ignorando marcas ---- */
 const STOP=new Set("DE DO DA DOS DAS PARA P C COM E EM A O PC PCS UN FAG SKF TIMKEN NSK NTN KOYO INA NACHI".split(" "));
 function prep(s){
-  s=String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+  s=String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
   s=s.replace(/\bM(?=\d+\s*[X*])/g,"");          /* M16X70 -> 16X70 */
   s=s.replace(/(\d)\s*[X*]\s*(\d)/g,"$1X$2");      /* 16 x 70 -> 16X70 */
+  s=s.replace(/(\d)\.(\d+\/\d+)/g,"$1 $2"); /* 1.1/2 -> 1 1/2 */
   s=s.replace(/\b(\d{1,2})[.,](\d{1,2})\b/g,"$1P$2"); /* 8.8 -> 8P8 */
   return s.replace(/[^A-Z0-9]+/g," ").trim();
 }
@@ -186,47 +216,61 @@ const DF=new Map();
 const hasD=w=>/\d/.test(w);
 const wt=w=>(DF.has(w)?Math.log(DATA.length/DF.get(w)):Math.log(DATA.length)*0.6)*(hasD(w)?1.5:1);
 const rare=w=>hasD(w)&&w.length>=4&&DF.has(w)&&DF.get(w)<=10;
-function findSimilar(text,limit,min,minTok){
+function findSimilar(text,limit,min,minTok,strictAttr){
   const Q=[...toks(text)].filter(w=>!STOP.has(w));
   if(Q.length<(minTok||2))return[];
+  const AQ=strictAttr?attrs(text):null;
+  const REFQ=strictAttr?Q.filter(w=>isRef(w)&&DF.has(w)&&DF.get(w)<=10):[]; /* mesmo código de referência = mesmo item */
   const sq=Q.reduce((a,w)=>a+wt(w),0),R=Q.filter(rare),thr=R.length?min:Math.max(min,0.6),out=[];
   for(let i=0;i<IDX.length;i++){
     const t=IDX[i].t;let hit=0;
     for(const w of Q)if(t.has(w))hit+=wt(w);
     if(!hit)continue;
     if(R.length&&!R.some(w=>t.has(w)))continue; /* com código/medida específico, exige que ele exista */
+    if(AQ&&!sameAttr(AQ,IDX[i].a))continue; /* cor/tamanho/lado/macho-fêmea diferentes = outro produto */
     let sp=0;for(const w of t)sp+=wt(w);
     const s=0.8*hit/sq+0.2*hit/sp;
-    if(s>=thr)out.push([s,i,Q.filter(w=>hasD(w)&&!t.has(w))]);
+    const sb=(REFQ.length&&REFQ.some(w=>t.has(w)))?Math.max(s,0.95):s;if(sb>=thr)out.push([sb,i,Q.filter(w=>hasD(w)&&!t.has(w))]);
   }
   out.sort((a,b)=>b[0]-a[0]);return out.slice(0,limit);
 }
-const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},remove(k){try{localStorage.removeItem(k);return true}catch(e){return false}}};
 
+/* produtos.json: array de [codigo, descricao, tipo, unidade, grupo, ncm]. Gerado por gerar_base.py a partir do mata010.csv */
+fetch("produtos-info.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(m=>{const d=new Date(m.gerado_em);$("baseMeta").textContent=(Number.isNaN(d.getTime())?"Atualização da base indisponível":"Base atualizada em "+d.toLocaleString("pt-BR"))+" · "+Number(m.quantidade||0).toLocaleString("pt-BR")+" produtos"}).catch(()=>{$("baseMeta").textContent="Data da base indisponível; gere produtos-info.json"});
 fetch("produtos.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
   DATA=d;
-  IDX=d.map(r=>({h:norm(r[1])+" "+r[0]+" "+r[5].replace(/\D/g,""),t:toks(r[1])}));
+  IDX=d.map(r=>({h:norm(r[1])+" "+r[0],t:toks(r[1]),a:attrs(r[1])}));
   for(const x of IDX)for(const w of x.t)DF.set(w,(DF.get(w)||0)+1);
   GLIST=[...new Set(DATA.map(r=>r[4]).filter(Boolean).concat(Object.keys(GRUPOS)))].sort();
   items.forEach(ensureGroup);save();render();
   $("status").textContent=DATA.length.toLocaleString("pt-BR")+" produtos na base. Digite para pesquisar.";
   $("q").disabled=false;$("xmlFile").disabled=false;$("btnAdd").disabled=false;$("q").focus();
-}).catch(()=>{$("status").textContent="Não foi possível carregar a base de produtos. Recarregue a página.";$("status").className="msg er"});
+}).catch(()=>{$("status").textContent="Não foi possível carregar a base de produtos (produtos.json). Abra a página por um servidor local e gere a base com gerar_base.py.";$("status").className="msg er"});
 
 function cell(tr,txt,cls){const td=document.createElement("td");td.textContent=txt;if(cls)td.className=cls;tr.appendChild(td);return td}
 function labeled(map,k){return map[k]?k+" - "+map[k]:k}
 
-/* ---- sugestão de TIPO e GRUPO: regra do usuário + votação dos produtos mais parecidos da base ---- */
+/* ---- sugestão de TIPO e GRUPO: regras fixas + votação dos produtos mais parecidos da base ---- */
 let GLIST=[];
 const TLIST=Object.keys(TIPOS).sort();
-function voteCol(top,col){
+function votePair(top){
   const votes=new Map();let total=0;
-  for(const [s,i] of top){const g=DATA[i][col];if(!g)continue;const w=s*s;votes.set(g,(votes.get(g)||0)+w);total+=w}
-  let best="",bw=0;for(const [g,w] of votes)if(w>bw){best=g;bw=w}
-  return best?{v:best,conf:bw/total}:{v:"",conf:0};
+  for(const [s,i] of top){
+    const t=DATA[i][2],g=DATA[i][4];if(!t||!g)continue;
+    const key=t+"\u0000"+g,w=s*s;votes.set(key,(votes.get(key)||0)+w);total+=w;
+  }
+  let best="",bw=0;for(const [pair,w] of votes)if(w>bw){best=pair;bw=w}
+  const [t="",g=""]=best.split("\u0000");
+  return{t,g,conf:total?bw/total:0};
 }
+const RULES=[
+ {re:/^(PARAFUSO|ARRUELA|PORCA)\b/,g:"0144",n:"parafuso/porca/arruela"},
+ {re:/\bTINTA\b.*\bSPRAY\b|\bSPRAY\b.*\bTINTA\b|\bLIXA\b/,t:"MC",g:"0144",n:"tinta spray/lixa"},
+ {re:/\b(JOHN DEERE|STARA|JACTO|DRAPER|STS|FILTRO|FILTROS|BICO|BICOS|ELEMENTO FILTRANTE)\b/,t:"MM",g:"0165",n:"peça de máquina"}
+];
+function applyRules(d){const o={};for(const r of RULES)if(r.re.test(d)){if(r.g&&!o.g){o.g=r.g;o.gn="regra: "+r.n}if(r.t&&!o.t){o.t=r.t;o.tn="regra: "+r.n}}return o}
 function suggestClass(desc){
-  const first=prep(desc).split(" ")[0]||"";
   const Q=[...toks(desc)].filter(w=>!STOP.has(w)),top=[];
   if(Q.length){
     const sq=Q.reduce((a,w)=>a+wt(w),0);
@@ -240,15 +284,22 @@ function suggestClass(desc){
     }
     top.sort((a,b)=>b[0]-a[0]);
   }
-  const k=top.slice(0,15),g=voteCol(k,4),t=voteCol(k,2);
-  const rule=(first==="PARAFUSO"||first==="ARRUELA"||first==="PORCA");
-  return{g:rule?"0144":g.v,gconf:rule?1:g.conf,gsrc:rule?"regra":"base",t:t.v,tconf:t.conf};
+  const k=top.slice(0,15),pair=votePair(k);
+  const R=applyRules(prep(desc));
+  return{g:R.g||pair.g,gconf:R.g?1:pair.conf,gsrc:R.g?"regra":"base",gnote:R.gn,t:R.t||pair.t,tconf:R.t?1:pair.conf,tsrc:R.t?"regra":"base",tnote:R.tn};
+}
+function enforceTypeGroup(x){
+  if(x.tipo==="MM"){
+    x.grupo="0165";x.gsrc="regra";x.gnote="regra: tipo MM exige grupo 0165";x.gconf=1;
+  }
+  return x;
 }
 function ensureGroup(x){
-  if(x.grupo!==undefined&&x.grupo!==null&&x.tipo!==undefined&&x.tipo!==null)return;
+  if(x.grupo!==undefined&&x.grupo!==null&&x.tipo!==undefined&&x.tipo!==null)return enforceTypeGroup(x);
   const s=suggestClass(x.desc);
-  if(x.grupo===undefined||x.grupo===null){x.grupo=s.g;x.gconf=s.gconf;x.gsrc=s.gsrc}
-  if(x.tipo===undefined||x.tipo===null){x.tipo=s.t;x.tconf=s.tconf;x.tsrc="base"}
+  if(x.grupo===undefined||x.grupo===null){x.grupo=s.g;x.gconf=s.gconf;x.gsrc=s.gsrc;x.gnote=s.gnote}
+  if(x.tipo===undefined||x.tipo===null){x.tipo=s.t;x.tconf=s.tconf;x.tsrc=s.tsrc;x.tnote=s.tnote}
+  return enforceTypeGroup(x);
 }
 function simRows(list,bodyEl,withMiss){
   for(const [s,i,miss] of list){const r=DATA[i],tr=document.createElement("tr");
@@ -287,11 +338,10 @@ $("btnToReq").onclick=goReq;$("btnToReq2").onclick=goReq;
 function msg(el,cls,txt){el.hidden=false;el.className="msg "+cls;el.textContent=txt}
 function tryAdd(){
   const desc=clean($("fDesc").value),ncm=$("fNcm").value.replace(/\D/g,"");
-  $("dupBox").hidden=true;$("formMsg").hidden=true;pending=null;
+  $("sendStatus").hidden=true;$("dupBox").hidden=true;$("formMsg").hidden=true;pending=null;
   if(!desc){msg($("formMsg"),"er","Informe a descrição do produto.");return}
-  if($("fNcm").value.trim()&&ncm.length!==8){msg($("formMsg"),"er","O NCM deve ter 8 dígitos (ou deixe em branco).");return}
   if(items.some(x=>x.desc===desc)){msg($("formMsg"),"wa","Este item já está na sua lista.");return}
-  const sim=findSimilar(desc,5,0.6);
+  const sim=findSimilar(desc,5,MINSIM,0,true);
   pending={desc,ncm,sol:$("fSol").value.trim(),obs:$("fObs").value.trim()};
   if(!sim.length){commit();return}
   const box=$("dupBox");box.hidden=false;box.className="msg wa";box.textContent="";
@@ -301,12 +351,12 @@ function tryAdd(){
   const tb=document.createElement("table");const body=document.createElement("tbody");
   simRows(sim,body,true);
   const th=document.createElement("thead"),thr=document.createElement("tr");
-  ["Similar","Código","Descrição","Tipo","UN","Grupo","NCM"].forEach(x=>{const e=document.createElement("th");e.textContent=x;thr.appendChild(e)});
+  ["Similaridade","Código","Descrição","Tipo","UN","Grupo","NCM"].forEach(x=>{const e=document.createElement("th");e.textContent=x;thr.appendChild(e)});
   th.appendChild(thr);tb.appendChild(th);tb.appendChild(body);wrap.appendChild(tb);box.appendChild(wrap);
   const act=document.createElement("div");act.className="actions";
-  const b1=document.createElement("button");b1.className="btn sm";b1.type="button";b1.textContent="Já existe — não solicitar";
+  const b1=document.createElement("button");b1.className="btn sm";b1.type="button";b1.textContent="Usar item (já existe)";
   b1.onclick=()=>{pending=null;box.hidden=true;$("fDesc").value="";$("fNcm").value="";$("fObs").value=""};
-  const b2=document.createElement("button");b2.className="btn sec sm";b2.type="button";b2.textContent="É diferente — adicionar mesmo assim";
+  const b2=document.createElement("button");b2.className="btn sec sm";b2.type="button";b2.textContent="Cadastrar mesmo assim";
   b2.onclick=commit;
   act.appendChild(b1);act.appendChild(b2);box.appendChild(act);
 }
@@ -314,38 +364,23 @@ function commit(){
   if(!pending)return;ensureGroup(pending);items.push(pending);pending=null;
   LS.set("cadprod_sol",$("fSol").value.trim());save();
   $("dupBox").hidden=true;$("fDesc").value="";$("fNcm").value="";$("fObs").value="";
-  msg($("formMsg"),"ok","Item adicionado. Veja a tabela abaixo.");render();$("fDesc").focus();
+  msg($("formMsg"),"ok","Item adicionado. Revise TIPO e GRUPO antes de enviar.");render();$("fDesc").focus();
 }
-$("btnAdd").onclick=tryAdd;
 $("fDesc").addEventListener("keydown",e=>{if(e.key==="Enter")tryAdd()});
 
-function save(){LS.set("cadprod_itens",JSON.stringify(items))}
-function rows(){return items.map(x=>[x.desc,x.tipo||"","UN","01",x.grupo||"",x.ncm])}
+function save(){const ok=LS.set("cadprod_itens",JSON.stringify(items));const e=$("saveStatus");if(e)e.textContent=ok?"Rascunho salvo automaticamente neste navegador.":"Armazenamento local indisponível; evite recarregar até enviar ou exportar."}
+function rows(){return items.map(x=>[x.desc,x.tipo||"","UN","01",x.grupo||"",x.ncm||""])}
 const HEAD=["DESCRICAO","TIPO","UN","ARMAZEM","GRUPO","NCM"];
 function tsv(){return [HEAD].concat(rows()).map(r=>r.join("\t")).join("\r\n")}
-function csv(){const q=v=>/[;"\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;return "﻿"+[HEAD].concat(rows()).map(r=>r.map(q).join(";")).join("\r\n")}
-function txt(){return rows().map(r=>r.map(v=>String(v).replace(/;/g,",")).join(";")).join("\r\n")}
-function mailParts(){
-  const sol=($("fSol").value.trim()||items.map(x=>x.sol).find(Boolean)||"");
-  const obs=items.filter(x=>x.obs).map(x=>"- "+x.desc+": "+x.obs);
-  let body="Olá,\r\n\r\nSolicito o cadastro no sistema dos produtos abaixo (colunas separadas por tabulação):\r\n\r\n"+tsv();
-  if(obs.length)body+="\r\n\r\nObservações:\r\n"+obs.join("\r\n");
-  if(sol)body+="\r\n\r\nSolicitante: "+sol;
-  return{to:$("fDest").value.trim(),subject:"Solicitação de cadastro de produtos ("+items.length+" "+(items.length===1?"item":"itens")+")",body};
+function csv(){
+  const q=v=>{let s=String(v??"");if(/^[\u0000-\u0020]*[=+\-@]/.test(s))s="'"+s;return /[;"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  return "\uFEFF"+[HEAD].concat(rows()).map(r=>r.map(q).join(";")).join("\r\n");
 }
-function mailHref(){
-  const m=mailParts();
-  return "mailto:"+encodeURIComponent(m.to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(m.subject)+"&body="+encodeURIComponent(m.body);
+function txt(){
+  const safe=v=>String(v??"").replace(/[;\r\n\t]/g,", ").trim();
+  return rows().map(r=>r.map(safe).join(";")).join("\r\n");
 }
-async function copyText(txt,okMsg,msgId){
-  const el=$(msgId||"actMsg");
-  try{await navigator.clipboard.writeText(txt);el.textContent=okMsg}
-  catch(e){
-    if(msgId){el.textContent="Não foi possível copiar automaticamente neste navegador."}
-    else{el.textContent="Não foi possível copiar automaticamente. Abra “Ver texto da tabela” abaixo e copie de lá.";document.querySelector("details").open=true;$("txtOut").select()}
-  }
-}
-function refreshOut(){$("txtOut").value=tsv();$("btnMail").href=mailHref()}
+function refreshOut(){$("txtOut").value=tsv()}
 function tipoCell(tr,x){
   const td=document.createElement("td");
   const sel=document.createElement("select");sel.setAttribute("aria-label","Tipo de "+x.desc);
@@ -353,23 +388,32 @@ function tipoCell(tr,x){
   for(const t of TLIST)sel.appendChild(new Option(labeled(TIPOS,t),t));
   if(x.tipo&&!TIPOS[x.tipo])sel.appendChild(new Option(x.tipo,x.tipo));
   sel.value=x.tipo||"";
-  sel.onchange=()=>{x.tipo=sel.value;x.tsrc="manual";save();render()};
+  sel.onchange=()=>{
+    const wasRule=x.gnote==="regra: tipo MM exige grupo 0165";
+    x.tipo=sel.value;x.tsrc="manual";
+    if(x.tipo==="MM"){enforceTypeGroup(x)}
+    else if(wasRule){delete x.grupo;delete x.gsrc;delete x.gnote;delete x.gconf;ensureGroup(x)}
+    save();render()
+  };
   td.appendChild(sel);
-  if(x.tsrc==="base"){const s=document.createElement("div");s.className="mut";
-    s.textContent="sugerido pela base ("+Math.round((x.tconf||0)*100)+"%)"+((x.tconf||0)<0.6?" — revisar":"");td.appendChild(s)}
+  if(x.tsrc==="regra"){const z=document.createElement("div");z.className="mut";z.textContent=x.tnote||"regra";td.appendChild(z)}
+  if(x.tsrc==="base"){const z=document.createElement("div");z.className="mut";
+    z.textContent="sugerido pela base ("+Math.round((x.tconf||0)*100)+"%)"+((x.tconf||0)<0.6?" — revisar":"");td.appendChild(z)}
   tr.appendChild(td);
 }
 function grupoCell(tr,x){
   const td=document.createElement("td");
   const sel=document.createElement("select");sel.setAttribute("aria-label","Grupo de "+x.desc);
-  sel.appendChild(new Option("a definir",""));
-  for(const g of GLIST)sel.appendChild(new Option(labeled(GRUPOS,g),g));
+  const forced=x.tipo==="MM";
+  const blank=new Option("a definir","");
+  blank.disabled=forced;sel.appendChild(blank);
+  for(const g of GLIST){const opt=new Option(labeled(GRUPOS,g),g);if(forced&&g!=="0165")opt.disabled=true;sel.appendChild(opt)}
   if(x.grupo&&!GLIST.includes(x.grupo))sel.appendChild(new Option(labeled(GRUPOS,x.grupo),x.grupo));
   sel.value=x.grupo||"";
-  sel.onchange=()=>{x.grupo=sel.value;x.gsrc="manual";save();render()};
+  sel.onchange=()=>{if(x.tipo==="MM"){enforceTypeGroup(x)}else{x.grupo=sel.value;x.gsrc="manual"}save();render()};
   td.appendChild(sel);
-  if(x.gsrc==="regra"||x.gsrc==="base"){const s=document.createElement("div");s.className="mut";
-    s.textContent=(x.gsrc==="regra"?"regra: parafuso/porca/arruela":"sugerido pela base ("+Math.round((x.gconf||0)*100)+"%)")+(x.gsrc==="base"&&(x.gconf||0)<0.6?" — revisar":"");td.appendChild(s)}
+  if(x.gsrc==="regra"||x.gsrc==="base"){const z=document.createElement("div");z.className="mut";
+    z.textContent=(x.gsrc==="regra"?(x.gnote||"regra"):"sugerido pela base ("+Math.round((x.gconf||0)*100)+"%)")+(x.gsrc==="base"&&(x.gconf||0)<0.6?" — revisar":"");td.appendChild(z)}
   tr.appendChild(td);
 }
 function render(){
@@ -378,30 +422,63 @@ function render(){
   const body=$("listBody");body.textContent="";
   items.forEach((x,i)=>{const tr=document.createElement("tr");
     cell(tr,x.desc);
-    tipoCell(tr,x);cell(tr,"UN");cell(tr,"01");grupoCell(tr,x);cell(tr,x.ncm||"a pesquisar",x.ncm?"mono":"blank");
+    tipoCell(tr,x);cell(tr,"UN");cell(tr,"01");grupoCell(tr,x);cell(tr,x.ncm||"—",x.ncm?"mono":"blank");
     const td=document.createElement("td");const bt=document.createElement("button");bt.className="btn sec sm";bt.type="button";bt.textContent="Remover";bt.setAttribute("aria-label","Remover "+x.desc);
-    bt.onclick=()=>{const r=x.xml?xrows.find(y=>y.desc===x.desc):null;items.splice(i,1);if(r){r.act="";xmlRender()}save();render()};td.appendChild(bt);tr.appendChild(td);body.appendChild(tr)});
+    bt.onclick=()=>{const r=x.xml?xrows.find(y=>y.id===x.xmlId):null;items.splice(i,1);if(r){xrows.filter(y=>y.desc===x.desc&&y.act==="solicitar").forEach(y=>y.act="");xmlRender()}save();render()};td.appendChild(bt);tr.appendChild(td);body.appendChild(tr)});
   if(n)refreshOut();
 }
 $("btnCopy").onclick=async()=>{
   try{await navigator.clipboard.writeText(tsv());$("actMsg").textContent="Tabela copiada. Cole no e-mail ou no Excel."}
   catch(e){$("actMsg").textContent="Não foi possível copiar automaticamente. Abra “Ver texto da tabela” abaixo e copie de lá.";document.querySelector("details").open=true;$("txtOut").select()}
 };
-$("btnCopySubj").onclick=()=>copyText(mailParts().subject,"Assunto copiado.");
-$("btnCopyMsg").onclick=()=>copyText(mailParts().body,"Mensagem copiada. Cole no corpo de um novo e-mail (Thunderbird).");
+
+/* download: usa a API do Claude quando existir; fora dela, baixa pelo navegador */
+function saveFile(filename,data,mime){
+  if(dl)return dl.save({filename,data});
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:mime||"text/plain;charset=utf-8"}));
+  a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);return Promise.resolve();
+}
 $("btnTxt").onclick=async()=>{
-  if(!dl)return;
-  try{await dl.save({filename:"solicitacao-cadastro-"+new Date().toISOString().slice(0,10)+".txt",data:txt()});$("actMsg").textContent="Arquivo TXT salvo."}
+  if(items.some(x=>!x.tipo||!x.grupo)){$("actMsg").textContent="Preencha TIPO e GRUPO antes de gerar o arquivo para o Protheus.";return}
+  try{await saveFile("solicitacao-cadastro-"+new Date().toISOString().slice(0,10)+".txt",txt());$("actMsg").textContent="Arquivo TXT salvo."}
   catch(e){$("actMsg").textContent=(e&&e.code==="declined")?"Download cancelado.":"Não foi possível baixar o arquivo aqui. Use “Copiar tabela”."}
 };
+async function sendRequest(){
+  const status=$("sendStatus"),button=$("btnSend");
+  status.hidden=true;
+  if(!items.length){msg(status,"wa","Não há produtos novos para enviar.");return}
+  const unresolved=xrows.filter(r=>!r.act);
+  if(unresolved.length){msg(status,"wa","Revise todos os itens importados da NF-e: ainda há "+unresolved.length+" item(ns) sem decisão.");$("importar").scrollIntoView({behavior:"smooth"});return}
+  items.forEach(ensureGroup);render();
+  const missing=items.filter(x=>!x.desc||!x.tipo||!x.grupo);
+  if(missing.length){msg(status,"wa","Preencha TIPO e GRUPO em todos os itens antes de enviar. "+missing.length+" item(ns) ainda precisam de revisão.");$("lista").scrollIntoView({behavior:"smooth"});return}
+  button.disabled=true;button.textContent="Enviando…";
+  try{
+    const response=await fetch("/api/enviar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:txt(),itemCount:items.length,requester:$("fSol").value.trim()})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"O servidor não conseguiu enviar o e-mail.");
+    clearAfterSend();
+    msg(status,"ok","E-mail enviado com o arquivo TXT anexado. A tela foi limpa para uma nova solicitação.");
+  }catch(e){
+    msg(status,"er",e.message||"Falha no envio. Confira a conexão e a configuração do servidor.");
+  }finally{button.disabled=false;button.textContent="Enviar arquivo por e-mail"}
+}
+function clearAfterSend(){
+  items=[];xrows=[];pending=null;
+  $("q").value="";$("fDesc").value="";$("fNcm").value="";$("fObs").value="";$("fSol").value="";
+  $("dupBox").hidden=true;$("formMsg").hidden=true;
+  $("xmlBox").hidden=true;$("xmlBody").textContent="";$("xmlRelBody").textContent="";$("xmlStatus").textContent="";$("xmlFile").value="";
+  $("actMsg").textContent="";LS.remove("cadprod_itens");LS.remove("cadprod_sol");
+  search();render();$("saveStatus").textContent="Lista enviada e removida deste navegador.";
+}
+$("btnSend").onclick=sendRequest;
 $("btnCsv").onclick=async()=>{
-  if(!dl)return;
-  try{await dl.save({filename:"solicitacao-cadastro-"+new Date().toISOString().slice(0,10)+".csv",data:csv()});$("actMsg").textContent="Arquivo CSV salvo."}
+  try{await saveFile("solicitacao-cadastro-"+new Date().toISOString().slice(0,10)+".csv",csv(),"text/csv;charset=utf-8");$("actMsg").textContent="Arquivo CSV salvo."}
   catch(e){$("actMsg").textContent=(e&&e.code==="declined")?"Download cancelado.":"Não foi possível baixar o arquivo aqui. Use “Copiar tabela”."}
 };
 $("btnClear").onclick=()=>{if(!items.length)return;if($("btnClear").dataset.c==="1"){items=[];xrows=[];$("xmlBox").hidden=true;$("xmlStatus").textContent="";save();render();$("btnClear").textContent="Limpar lista";$("btnClear").dataset.c="";$("actMsg").textContent=""}else{$("btnClear").textContent="Confirmar limpeza";$("btnClear").dataset.c="1";setTimeout(()=>{$("btnClear").textContent="Limpar lista";$("btnClear").dataset.c=""},4000)}};
-$("fDest").addEventListener("input",()=>{LS.set("cadprod_dest",$("fDest").value);if(items.length)$("btnMail").href=mailHref()});
-$("fSol").addEventListener("input",()=>{if(items.length)$("btnMail").href=mailHref()});
+$("fSol").addEventListener("input",()=>{LS.set("cadprod_sol",$("fSol").value.trim())});
 
 
 /* ---- Importação de NF-e (XML) ---- */
@@ -413,17 +490,21 @@ function parseNfe(txt){
   const dets=[...doc.getElementsByTagNameNS("*","det")];
   if(!dets.length)throw new Error("não encontrei itens de NF-e (tag det)");
   const nf=val(first(doc,"ide"),"nNF"),forn=val(first(doc,"emit"),"xNome");
-  return dets.map(d=>{const p=first(d,"prod");return{cprod:val(p,"cProd"),xprod:val(p,"xProd"),ncm:val(p,"NCM").replace(/\D/g,""),un:val(p,"uCom"),q:val(p,"qCom"),nf,forn}}).filter(x=>x.xprod);
+  return dets.map(d=>{const p=first(d,"prod");return{cprod:val(p,"cProd"),xprod:val(p,"xProd"),inf:val(d,"infAdProd"),ncm:val(p,"NCM").replace(/\D/g,""),un:val(p,"uCom"),q:val(p,"qCom"),nf,forn}}).filter(x=>x.xprod);
 }
-function obsXml(r){return "NF-e "+(r.nf||"s/n")+(r.forn?" - "+r.forn:"")+(r.cprod?"; cód. fornecedor "+r.cprod:"")}
+function obsXml(r){return "NF-e "+(r.nf||"s/n")+(r.forn?" - "+r.forn:"")+(r.cprod?"; cód. fornecedor "+r.cprod:"")+(r.inf?"; info adicional: "+r.inf.slice(0,120):"")}
 function syncXml(){
   items=items.filter(x=>!x.xml);
-  const seen=new Set(items.map(x=>x.desc));let added=0;
+  const byDesc=new Map(items.map(x=>[x.desc,x]));let added=0;
   for(const r of xrows){
-    if(r.act!=="solicitar"||seen.has(r.desc))continue;
-    seen.add(r.desc);
-    const x={desc:r.desc,ncm:r.ncm.length===8?r.ncm:"",sol:$("fSol").value.trim(),obs:obsXml(r),xml:true};
-    ensureGroup(x);items.push(x);added++;
+    if(r.act!=="solicitar")continue;
+    const prior=byDesc.get(r.desc);
+    if(prior){
+      if(prior.xml&&r.id!==prior.xmlId)prior.obs=[...new Set([prior.obs,obsXml(r)].filter(Boolean))].join(" | ");
+      continue;
+    }
+    const x={desc:r.desc,ncm:String(r.ncm||"").replace(/\D/g,""),sol:$("fSol").value.trim(),obs:obsXml(r),xml:true,xmlId:r.id};
+    ensureGroup(x);items.push(x);byDesc.set(x.desc,x);added++;
   }
   save();render();return added;
 }
@@ -436,11 +517,12 @@ function xmlRender(){
   const body=$("xmlBody");body.textContent="";
   xrows.forEach((r,idx)=>{
     const tr=document.createElement("tr");
+    if(r.cands.length)tr.style.background=r.act==="usar"?"var(--okb)":r.act==="solicitar"?"":"var(--wab)";
     const td1=document.createElement("td");
     const b=document.createElement("b");b.textContent=r.desc;td1.appendChild(b);
     const m=document.createElement("div");m.className="mut";
     m.textContent=["NCM "+(r.ncm||"-"),r.q?("qtd "+Number(r.q)+" "+r.un):"",r.cprod?("cód. forn. "+r.cprod):""].filter(Boolean).join(" · ");
-    td1.appendChild(m);tr.appendChild(td1);
+    td1.appendChild(m);if(r.inf){const f=document.createElement("div");f.className="mut";f.textContent="Info adicional: "+r.inf.slice(0,160);td1.appendChild(f)}tr.appendChild(td1);
     const td2=document.createElement("td");
     if(r.cands.length){
       const sel=document.createElement("select");sel.style.cssText="width:100%;max-width:440px";sel.setAttribute("aria-label","Produto da base para "+r.desc);
@@ -452,14 +534,13 @@ function xmlRender(){
       const d=document.createElement("div");d.className="mut";
       let t="Tipo "+p[2]+" · Grupo "+p[4]+" · NCM "+p[5]+" · UN "+p[3];
       if(miss.length)t+=" · não consta: "+miss.join(", ");
-      if(r.ncm&&p[5]&&p[5].replace(/\D/g,"").slice(0,4)!==r.ncm.slice(0,4))t+=" · ATENÇÃO: NCM diferente da nota";
       d.textContent=t;td2.appendChild(d);
-    }else{const e=document.createElement("span");e.className="blank";e.textContent="Sem similar na base";td2.appendChild(e)}
+    }else{const e=document.createElement("span");e.className="blank";e.textContent="Sem similar (70% ou mais)";td2.appendChild(e)}
     tr.appendChild(td2);
     const td3=document.createElement("td");td3.style.whiteSpace="nowrap";
     const name="xact"+idx;
-    td3.appendChild(xmlRadio(name,"usar","Usar código",r.act==="usar",!r.cands.length,()=>{r.act="usar";xmlUpdate()}));
-    td3.appendChild(xmlRadio(name,"solicitar","Solicitar cadastro",r.act==="solicitar",false,()=>{r.act="solicitar";xmlUpdate()}));
+    td3.appendChild(xmlRadio(name,"usar","Usar item",r.act==="usar",!r.cands.length,()=>{r.act="usar";xmlUpdate()}));
+    td3.appendChild(xmlRadio(name,"solicitar","Cadastrar",r.act==="solicitar",false,()=>{r.act="solicitar";xmlUpdate()}));
     tr.appendChild(td3);body.appendChild(tr);
   });
   xmlUpdate();
@@ -474,22 +555,34 @@ function xmlUpdate(){
   }
   const added=syncXml();
   $("xmlRelBox").hidden=!nu;$("xmlRelEmpty").hidden=nu>0;
-  const pend=xrows.length-nu-ns;
-  $("xmlSummary").textContent=xrows.length+" item(ns) na nota: "+nu+" com código existente, "+added+" enviado(s) para a tabela de solicitação (seção 4)"+(pend>0?", "+pend+" sem ação escolhida":"")+(ns>added?" ("+(ns-added)+" repetido(s) ignorado(s))":"")+".";
+  const pend=xrows.length-nu-ns;$("xmlSummary").className="msg "+(pend>0?"wa":"ok");
+  $("xmlSummary").textContent=xrows.length+" item(ns) na nota: "+nu+" com código existente, "+added+" enviado(s) para a tabela de solicitação (seção 4)"+(pend>0?", "+pend+" pendente(s): escolha Usar item ou Cadastrar":"")+(ns>added?" ("+(ns-added)+" repetido(s) ignorado(s))":"")+".";
 }
+let xmlSeq=0,xmlImporting=false;
 async function importFiles(files){
-  $("xmlStatus").textContent="Lendo arquivo(s)…";$("xmlBox").hidden=true;
+  if(xmlImporting)return;
+  xmlImporting=true;$("sendStatus").hidden=true;$("xmlFile").disabled=true;
+  $("xmlStatus").textContent="Lendo novo lote de arquivo(s)…";
   const all=[],errs=[];
-  for(const f of files){try{all.push(...parseNfe(await f.text()))}catch(e){errs.push(f.name+": "+e.message)}}
-  if(!all.length){$("xmlStatus").textContent="Nenhum item lido. "+errs.join(" | ");return}
-  xrows=[];let k=0;
-  for(const p of all){
-    const desc=clean(p.xprod),c=findSimilar(desc,5,0.4,1);
-    xrows.push({desc,ncm:p.ncm,un:p.un,q:p.q,cprod:p.cprod,nf:p.nf,forn:p.forn,cands:c,pick:0,act:(c[0]&&c[0][0]>=0.85)?"usar":"solicitar"});
-    if(++k%10===0){$("xmlStatus").textContent="Comparando itens… "+k+"/"+all.length;await new Promise(r=>setTimeout(r))}
+  for(const f of files){
+    if(f.size>20*1024*1024){errs.push(f.name+": arquivo acima de 20 MB");continue}
+    try{all.push(...parseNfe(await f.text()))}catch(e){errs.push(f.name+": "+e.message)}
   }
-  $("xmlStatus").textContent=all.length+" item(ns) lido(s)."+(errs.length?" Avisos: "+errs.join(" | "):"");
+  if(!all.length){
+    $("xmlStatus").textContent="Nenhum item novo foi lido. "+errs.join(" | ");
+    $("xmlFile").disabled=false;xmlImporting=false;return;
+  }
+  let k=0;
+  for(const p of all){
+    const desc=clean(p.xprod),inf=clean(p.inf||"");
+    let c=findSimilar(desc,5,MINSIM,1,true);
+    if(inf){const m=new Map(c.map(x=>[x[1],x]));for(const x of findSimilar(desc+" "+inf,5,MINSIM,1,true)){const o=m.get(x[1]);if(!o||x[0]>o[0])m.set(x[1],x)}c=[...m.values()].sort((a,b)=>b[0]-a[0]).slice(0,5)}
+    xrows.push({id:"xml-"+(++xmlSeq),desc,inf,ncm:p.ncm,un:p.un,q:p.q,cprod:p.cprod,nf:p.nf,forn:p.forn,cands:c,pick:0,act:c.length?"":"solicitar"});
+    if(++k%10===0){$("xmlStatus").textContent="Comparando itens do lote… "+k+"/"+all.length;await new Promise(r=>setTimeout(r))}
+  }
+  $("xmlStatus").textContent=all.length+" item(ns) adicionado(s); "+xrows.length+" item(ns) acumulado(s)."+(errs.length?" Avisos: "+errs.join(" | "):"");
   $("xmlBox").hidden=false;xmlRender();
+  $("xmlFile").disabled=false;xmlImporting=false;
 }
 $("xmlFile").addEventListener("change",e=>{const f=[...e.target.files];if(f.length)importFiles(f);e.target.value=""});
 $("btnCopyRel").onclick=()=>{
@@ -498,9 +591,13 @@ $("btnCopyRel").onclick=()=>{
   copyText(lines.join("\r\n"),"Relação copiada. Cole no Excel ou no e-mail.","xmlStatus");
 };
 try{const s=JSON.parse(LS.get("cadprod_itens")||"[]");if(Array.isArray(s))items=s.filter(x=>x&&typeof x.desc==="string")}catch(e){}
-$("fSol").value=LS.get("cadprod_sol")||"";$("fDest").value=LS.get("cadprod_dest")||"";
+$("fSol").value=LS.get("cadprod_sol")||"";items.forEach(x=>{if(!x.ncm&&x.ncmInv)x.ncm=x.ncmInv;delete x.ncmInv});
 render();
-if(window.claude&&claude.use){claude.use("downloads").then(d=>{if(d){dl=d;$("btnCsv").hidden=false;$("btnTxt").hidden=false}}).catch(()=>{})}
+fetch("/api/status").then(r=>r.ok?r.json():null).then(s=>{
+  if(s&&s.email_configured)$("sendInfo").textContent="O arquivo TXT sem cabeçalho será anexado e enviado ao endereço configurado no servidor.";
+  else $("sendInfo").textContent="Envio automático ainda não configurado no servidor. O download TXT continuará disponível.";
+}).catch(()=>{$("sendInfo").textContent="Servidor de envio indisponível. Você ainda pode baixar o TXT para enviar manualmente."});
+if(window.claude&&claude.use){claude.use("downloads").then(d=>{if(d)dl=d}).catch(()=>{})}
 </script>
 </body>
 </html>
