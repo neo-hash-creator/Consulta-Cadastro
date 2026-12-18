@@ -187,14 +187,31 @@ const $=id=>document.getElementById(id);
 const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
 const clean=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\s+/g," ").trim();
 let DATA=[],IDX=[],items=[],lastQuery="",pending=null,dl=null,xrows=[];
-const MINSIM=0.7; /* similaridade mínima para sugerir item já cadastrado */
+const MINSIM=0.85; /* só sugerir correspondências com 85% ou mais */
 /* identificadores de variação (cor, tamanho, lado, macho/fêmea): itens com identificadores diferentes NÃO são o mesmo produto (ex.: FUSIVEL MEDIO x FUSIVEL MINI). Manter igual ao ATRIB do duplicados.py */
 const ATRIB={AMARELO:"AMARELO",AMARELA:"AMARELO",AMAR:"AMARELO",AZUL:"AZUL",BRANCO:"BRANCO",BRANCA:"BRANCO",BCO:"BRANCO",BRC:"BRANCO",BRANC:"BRANCO",PRETO:"PRETO",PRETA:"PRETO",PRET:"PRETO",PRT:"PRETO",CINZA:"CINZA",CINZ:"CINZA",VERDE:"VERDE",VERD:"VERDE",VERMELHO:"VERMELHO",VERMELHA:"VERMELHO",VERM:"VERMELHO",VRM:"VERMELHO",VERMEL:"VERMELHO",LARANJA:"LARANJA",LARAN:"LARANJA",MARROM:"MARROM",MARR:"MARROM",ROSA:"ROSA",ROXO:"ROXO",PRATA:"PRATA",DOURADO:"DOURADO",INCOLOR:"INCOLOR",TRANSPARENTE:"TRANSPARENTE",MINI:"MINI",MICRO:"MICRO",MEDIO:"MEDIO",MEDIA:"MEDIO",MED:"MEDIO",MAXI:"MAXI",GRANDE:"GRANDE",GDE:"GRANDE",PEQUENO:"PEQUENO",PEQUENA:"PEQUENO",PEQ:"PEQUENO",CURTO:"CURTO",CURTA:"CURTO",LONGO:"LONGO",LONGA:"LONGO",DIREITO:"DIREITO",DIREITA:"DIREITO",DIR:"DIREITO",LD:"DIREITO",ESQUERDO:"ESQUERDO",ESQUERDA:"ESQUERDO",ESQ:"ESQUERDO",LE:"ESQUERDO",MACHO:"MACHO",FEMEA:"FEMEA",SUPERIOR:"SUPERIOR",INFERIOR:"INFERIOR",DIANTEIRO:"DIANTEIRO",DIANTEIRA:"DIANTEIRO",TRASEIRO:"TRASEIRO",TRASEIRA:"TRASEIRO"};
 const attrs=s=>{const o=new Set();for(const w of prep(s).split(" "))if(ATRIB[w])o.add(ATRIB[w]);return o};
 const sameAttr=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
 const isRef=w=>w.length>=5&&/^[A-Z0-9]+$/.test(w)&&/\d/.test(w)&&/[A-Z]/.test(w)&&!/^\d+(X\d+)+[A-Z]*$/.test(w)&&!/^\d+[A-Z]{1,3}$/.test(w); /* código de referência (RE546336, AN205474); exclui medidas */
 /* ---- similaridade: tokens ponderados por raridade (IDF), ignorando marcas ---- */
-const STOP=new Set("DE DO DA DOS DAS PARA P C COM E EM A O PC PCS UN FAG SKF TIMKEN NSK NTN KOYO INA NACHI".split(" "));
+const BRANDS=new Set("FAG SKF TIMKEN NSK NTN KOYO INA NACHI WG WEG".split(" "));
+const STOP=new Set(("DE DO DA DOS DAS PARA P C COM E EM A O PC PCS UN "+[...BRANDS].join(" ")).split(" "));
+function withoutBrands(s){
+  return clean(s)
+    .replace(/\b(?:MARCA|FABRICANTE)\s*[:\-]?\s*[A-Z0-9][A-Z0-9._/-]*/g," ")
+    .replace(/\b(?:FAG|SKF|TIMKEN|NSK|NTN|KOYO|INA|NACHI|WG|WEG)\b/g," ")
+    .replace(/\s+[-–—]\s+/g," ")
+    .replace(/^[-–—]\s+|\s+[-–—]$/g," ")
+    .replace(/[-–—]\s*$|^\s*[-–—]/g," ")
+    .replace(/[;,]+/g," ")
+    .replace(/\s+/g," ").trim();
+}
+function nfeDescription(xprod,infAdProd){
+  const base=withoutBrands(xprod),extra=withoutBrands(infAdProd);
+  const parts=[base,extra].filter(Boolean);
+  if(parts.length===2&&norm(parts[0])===norm(parts[1]))parts.pop();
+  return parts.join(" - ");
+}
 function prep(s){
   s=String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
   s=s.replace(/\bM(?=\d+\s*[X*])/g,"");          /* M16X70 -> 16X70 */
@@ -322,7 +339,7 @@ function search(){
     if(shown<150){shown++;seen.add(i);const r=DATA[i],tr=document.createElement("tr");
       cell(tr,r[0],"mono");cell(tr,r[1]);cell(tr,r[2]);cell(tr,r[3]);cell(tr,labeled(GRUPOS,r[4]));cell(tr,r[5],"mono");body.appendChild(tr)}
   }
-  const sims=findSimilar(q,15,0.4).filter(x=>!seen.has(x[1]));
+  const sims=findSimilar(q,15,MINSIM).filter(x=>!seen.has(x[1]));
   if(n)$("resBox").hidden=false;
   if(sims.length){simRows(sims,$("simBody"),true);$("simBox").hidden=false;
     $("simTitle").textContent=n?"Também podem ser o mesmo produto (similares)":"Nenhum resultado exato. Produtos similares na base:"}
@@ -522,7 +539,7 @@ function xmlRender(){
     const b=document.createElement("b");b.textContent=r.desc;td1.appendChild(b);
     const m=document.createElement("div");m.className="mut";
     m.textContent=["NCM "+(r.ncm||"-"),r.q?("qtd "+Number(r.q)+" "+r.un):"",r.cprod?("cód. forn. "+r.cprod):""].filter(Boolean).join(" · ");
-    td1.appendChild(m);if(r.inf){const f=document.createElement("div");f.className="mut";f.textContent="Info adicional: "+r.inf.slice(0,160);td1.appendChild(f)}tr.appendChild(td1);
+    td1.appendChild(m);tr.appendChild(td1);
     const td2=document.createElement("td");
     if(r.cands.length){
       const sel=document.createElement("select");sel.style.cssText="width:100%;max-width:440px";sel.setAttribute("aria-label","Produto da base para "+r.desc);
@@ -535,7 +552,7 @@ function xmlRender(){
       let t="Tipo "+p[2]+" · Grupo "+p[4]+" · NCM "+p[5]+" · UN "+p[3];
       if(miss.length)t+=" · não consta: "+miss.join(", ");
       d.textContent=t;td2.appendChild(d);
-    }else{const e=document.createElement("span");e.className="blank";e.textContent="Sem similar (70% ou mais)";td2.appendChild(e)}
+    }else{const e=document.createElement("span");e.className="blank";e.textContent="Nenhum similar com 85% ou mais";td2.appendChild(e)}
     tr.appendChild(td2);
     const td3=document.createElement("td");td3.style.whiteSpace="nowrap";
     const name="xact"+idx;
@@ -574,9 +591,8 @@ async function importFiles(files){
   }
   let k=0;
   for(const p of all){
-    const desc=clean(p.xprod),inf=clean(p.inf||"");
-    let c=findSimilar(desc,5,MINSIM,1,true);
-    if(inf){const m=new Map(c.map(x=>[x[1],x]));for(const x of findSimilar(desc+" "+inf,5,MINSIM,1,true)){const o=m.get(x[1]);if(!o||x[0]>o[0])m.set(x[1],x)}c=[...m.values()].sort((a,b)=>b[0]-a[0]).slice(0,5)}
+    const inf=String(p.inf||"").trim(),desc=nfeDescription(p.xprod,inf);
+    const c=findSimilar(desc,5,MINSIM,1,true);
     xrows.push({id:"xml-"+(++xmlSeq),desc,inf,ncm:p.ncm,un:p.un,q:p.q,cprod:p.cprod,nf:p.nf,forn:p.forn,cands:c,pick:0,act:c.length?"":"solicitar"});
     if(++k%10===0){$("xmlStatus").textContent="Comparando itens do lote… "+k+"/"+all.length;await new Promise(r=>setTimeout(r))}
   }

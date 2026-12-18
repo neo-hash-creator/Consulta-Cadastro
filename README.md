@@ -5,7 +5,7 @@ Página de consulta em HTML/JavaScript com servidor Python leve para evitar cada
 ## O que faz
 
 1. **Consulta** a base de produtos por descrição ou código, com busca de similares. O NCM é informativo e não participa da validação de correspondência.
-2. **Importa XML de NF-e** e compara cada item (`xProd` e `infAdProd`) com a base. Itens com 70% de similaridade ou mais ficam destacados, com a escolha:
+2. **Importa XML de NF-e** e combina xProd + infAdProd na descrição do item, removendo marcas reconhecidas antes da comparação e do cadastro. Só sugere correspondências com 85% de similaridade ou mais; o usuário confirma usar o código existente ou solicitar cadastro.
    - **Usar item:** já existe, sai da lista de cadastro e entra na relação de códigos.
    - **Cadastrar:** permanece na lista de cadastro.
 3. **Solicita cadastro** de itens novos e monta a tabela `DESCRICAO, TIPO, UN, ARMAZEM, GRUPO, NCM`, com TIPO e GRUPO sugeridos (regras fixas + produtos parecidos da base).
@@ -81,7 +81,7 @@ A base é atualizada por quem mantém o projeto: exporte o `mata010.csv` novamen
 
 | Item | Onde |
 |---|---|
-| Similaridade mínima (70%) | `MINSIM` |
+| Similaridade mínima (85%) | `MINSIM` |
 | Marcas ignoradas na comparação | `STOP` |
 | Regras de TIPO/GRUPO | `RULES` |
 | Tabelas de tipo e grupo | `TIPOS`, `GRUPOS` |

@@ -20,7 +20,7 @@ A partir de uma solicitação (lista digitada ou XML de NF-e), identificar itens
 
 ## Já implementado (manter)
 
-- [x] Consulta por descrição, código ou NCM
+- [x] Consulta por descrição ou código
 - [x] Similaridade por palavras ponderadas, ignorando marcas e comparando medidas/códigos
 - [x] Importação de XML de NF-e (código, descrição, NCM, UN, quantidade, fornecedor, número da nota)
 - [x] Toggle por item (usar código existente / solicitar cadastro)
@@ -30,25 +30,25 @@ A partir de uma solicitação (lista digitada ou XML de NF-e), identificar itens
 
 ## Escopo das melhorias
 
-### 1. Similaridade mínima de 70%
+### 1. Similaridade mínima de 85%
 
-- [ ] Sugerir item cadastrado com **70% de similaridade ou mais**, tanto no XML quanto na digitação.
-- [ ] Itens sem similar a 70% ou mais não são destacados e seguem direto para a solicitação.
+- [x] Sugerir item cadastrado com **85% de similaridade ou mais**, tanto no XML quanto na digitação.
+- [x] Itens sem similar a 85% ou mais não são destacados e seguem direto para a solicitação.
 
-Hoje: candidatos do XML a partir de 40%, "usar código" automático a partir de 85%, digitação manual a partir de 60%.
+Agora: sugestões de correspondência no XML, busca e digitação aparecem somente a partir de 85%; os itens similares continuam pendentes para confirmação do usuário.
 
 ### 2. Leitura do XML
 
-- [ ] Ler o campo **item** (`xProd`) e o campo **informação adicional do item** (`infAdProd`).
-- [ ] Usar os dois na comparação de similaridade.
+- [x] Ler xProd e infAdProd, combiná-los na descrição e retirar marcas reconhecidas.
+- [x] Usar os dois na comparação de similaridade.
 - [ ] Validar com XML real como o fornecedor preenche `infAdProd`.
 
 ### 3. Toggle USAR ITEM / CADASTRAR
 
-- [ ] Item com similar: linha destacada, exibindo o cadastro similar (código, descrição, tipo, grupo, NCM).
-- [ ] **USAR ITEM:** mostra qual é o cadastro similar e **elimina o item da lista de cadastro**.
-- [ ] **CADASTRAR:** o item **permanece** na lista de cadastro.
-- [ ] Valor inicial do toggle: a definir. Proposta: itens com similar começam como pendentes até o usuário escolher.
+- [x] Item com similar: linha destacada, exibindo o cadastro similar (código, descrição, tipo, grupo, NCM).
+- [x] **USAR ITEM:** mostra qual é o cadastro similar e **elimina o item da lista de cadastro**.
+- [x] **CADASTRAR:** o item **permanece** na lista de cadastro.
+- [x] Itens com similaridade de 85% ou mais começam pendentes; sem candidato, o item segue para solicitação.
 
 ### 4. Relação de códigos (retorno ao solicitante)
 
@@ -67,12 +67,12 @@ Hoje: candidatos do XML a partir de 40%, "usar código" automático a partir de 
 | Peças e produtos de máquinas (filtros, bicos, elementos filtrantes e peças de fabricantes de máquinas) | MM | 0165 (peças em geral) |
 | Tinta spray, lixa | MC | 0144 |
 
-- [ ] Marcas genéricas (ex.: rolamentos) são ignoradas na verificação de duplicidade e no cadastro.
+- [x] Marcas reconhecidas na lista BRANDS são ignoradas na comparação e removidas da descrição consolidada.
 
 ### 6. NCM
 
-- [ ] Se informado (XML ou solicitante) e **válido** (8 dígitos), usar como informado.
-- [ ] Se **não informado ou inválido**, **executar consulta na internet** para achar o NCM correto do item e validar.
+NCM é um dado auxiliar: não valida correspondência nem aciona consulta automática. Se informado, permanece na saída.
+
 
 ### 7. Planilha de importação
 
@@ -106,16 +106,16 @@ Colunas: `DESCRICAO`, `TIPO`, `UN` (sempre "UN"), `ARMAZEM` (sempre "01"), `GRUP
 
 ## Critérios de aceite
 
-- XML com item similar (70% ou mais) aparece destacado com o cadastro parecido e o toggle.
+- XML com item similar (85% ou mais) aparece destacado com o cadastro parecido e o toggle.
 - Item marcado como **Usar item** sai da lista de cadastro e entra na relação de códigos.
 - Item marcado como **Cadastrar** permanece na lista de cadastro.
-- `infAdProd` é lido e influencia a similaridade.
-- NCM ausente ou inválido dispara consulta do NCM correto; NCM válido informado é mantido.
+- xProd e infAdProd são combinados na descrição; marcas reconhecidas são removidas antes da comparação e do cadastro.
+- NCM não é validado nem usado para decidir se o produto existe; se informado, é mantido como dado auxiliar.
 - Regras de TIPO/GRUPO da tabela acima são aplicadas por padrão e podem ser ajustadas na tela.
 
 ## Ordem de entrega sugerida
 
-1. Limiar de 70% e destaque no XML (itens 1 e 3)
+1. Limiar de 85% e destaque no XML (itens 1 e 3)
 2. Leitura de `infAdProd` (item 2)
 3. Relação de códigos dos itens existentes (item 4)
 4. Regras de TIPO/GRUPO e NCM (itens 5 e 6)
