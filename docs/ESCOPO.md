@@ -14,7 +14,7 @@ A partir de uma solicitação (lista digitada ou XML de NF-e), identificar itens
 
 1. Receber a solicitação (texto ou XML de NF-e).
 2. Conferir cadastro similar na base.
-3. Para cada item com similar, o usuário escolhe **Usar item** ou **Cadastrar**.
+3. Para similares entre 85% e 90%, o usuário escolhe **Usar item** ou **Cadastrar**; acima de 90%, o sistema usa o cadastro mais similar automaticamente.
 4. Gerar a planilha de cadastro com os itens que permanecem.
 5. Gerar a relação de códigos dos itens que usarão cadastro existente.
 
@@ -35,7 +35,7 @@ A partir de uma solicitação (lista digitada ou XML de NF-e), identificar itens
 - [x] Sugerir item cadastrado com **85% de similaridade ou mais**, tanto no XML quanto na digitação.
 - [x] Itens sem similar a 85% ou mais não são destacados e seguem direto para a solicitação.
 
-Agora: sugestões de correspondência no XML, busca e digitação aparecem somente a partir de 85%; os itens similares continuam pendentes para confirmação do usuário.
+Agora: abaixo de 85% não há sugestão; de 85% até 90% o usuário confirma; acima de 90% o melhor cadastro existente é selecionado automaticamente.
 
 ### 2. Leitura do XML
 
@@ -48,7 +48,7 @@ Agora: sugestões de correspondência no XML, busca e digitação aparecem somen
 - [x] Item com similar: linha destacada, exibindo o cadastro similar (código, descrição, tipo, grupo, NCM).
 - [x] **USAR ITEM:** mostra qual é o cadastro similar e **elimina o item da lista de cadastro**.
 - [x] **CADASTRAR:** o item **permanece** na lista de cadastro.
-- [x] Itens com similaridade de 85% ou mais começam pendentes; sem candidato, o item segue para solicitação.
+- [x] Acima de 90%, usar automaticamente o melhor cadastro; de 85% até 90%, deixar pendente para escolha; sem candidato a 85%, seguir para solicitação.
 
 ### 4. Relação de códigos (retorno ao solicitante)
 

@@ -50,6 +50,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--hd) 55%,transparent)}
 tr:last-child td{border-bottom:0}
 td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
 .tag{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--hd);font-size:12px;font-weight:700}
+.tag.auto{background:var(--okb);color:var(--ok);white-space:normal}
 .msg{padding:11px 13px;border-radius:10px;margin:12px 0}
 .msg.ok{background:var(--okb);color:var(--ok)}
 .msg.wa{background:var(--wab);color:var(--wa)}
@@ -188,6 +189,7 @@ const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperC
 const clean=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\s+/g," ").trim();
 let DATA=[],IDX=[],items=[],lastQuery="",pending=null,dl=null,xrows=[];
 const MINSIM=0.85; /* só sugerir correspondências com 85% ou mais */
+const simPct=s=>(s*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
 /* identificadores de variação (cor, tamanho, lado, macho/fêmea): itens com identificadores diferentes NÃO são o mesmo produto (ex.: FUSIVEL MEDIO x FUSIVEL MINI). Manter igual ao ATRIB do duplicados.py */
 const ATRIB={AMARELO:"AMARELO",AMARELA:"AMARELO",AMAR:"AMARELO",AZUL:"AZUL",BRANCO:"BRANCO",BRANCA:"BRANCO",BCO:"BRANCO",BRC:"BRANCO",BRANC:"BRANCO",PRETO:"PRETO",PRETA:"PRETO",PRET:"PRETO",PRT:"PRETO",CINZA:"CINZA",CINZ:"CINZA",VERDE:"VERDE",VERD:"VERDE",VERMELHO:"VERMELHO",VERMELHA:"VERMELHO",VERM:"VERMELHO",VRM:"VERMELHO",VERMEL:"VERMELHO",LARANJA:"LARANJA",LARAN:"LARANJA",MARROM:"MARROM",MARR:"MARROM",ROSA:"ROSA",ROXO:"ROXO",PRATA:"PRATA",DOURADO:"DOURADO",INCOLOR:"INCOLOR",TRANSPARENTE:"TRANSPARENTE",MINI:"MINI",MICRO:"MICRO",MEDIO:"MEDIO",MEDIA:"MEDIO",MED:"MEDIO",MAXI:"MAXI",GRANDE:"GRANDE",GDE:"GRANDE",PEQUENO:"PEQUENO",PEQUENA:"PEQUENO",PEQ:"PEQUENO",CURTO:"CURTO",CURTA:"CURTO",LONGO:"LONGO",LONGA:"LONGO",DIREITO:"DIREITO",DIREITA:"DIREITO",DIR:"DIREITO",LD:"DIREITO",ESQUERDO:"ESQUERDO",ESQUERDA:"ESQUERDO",ESQ:"ESQUERDO",LE:"ESQUERDO",MACHO:"MACHO",FEMEA:"FEMEA",SUPERIOR:"SUPERIOR",INFERIOR:"INFERIOR",DIANTEIRO:"DIANTEIRO",DIANTEIRA:"DIANTEIRO",TRASEIRO:"TRASEIRO",TRASEIRA:"TRASEIRO"};
 const attrs=s=>{const o=new Set();for(const w of prep(s).split(" "))if(ATRIB[w])o.add(ATRIB[w]);return o};
@@ -198,6 +200,7 @@ const BRANDS=new Set("FAG SKF TIMKEN NSK NTN KOYO INA NACHI WG WEG".split(" "));
 const STOP=new Set(("DE DO DA DOS DAS PARA P C COM E EM A O PC PCS UN "+[...BRANDS].join(" ")).split(" "));
 function withoutBrands(s){
   return clean(s)
+    .replace(/\b(?:REF|REFERENCIA)\b\s*[:.]*\s*/g," ")
     .replace(/\b(?:MARCA|FABRICANTE)\s*[:\-]?\s*[A-Z0-9][A-Z0-9._/-]*/g," ")
     .replace(/\b(?:FAG|SKF|TIMKEN|NSK|NTN|KOYO|INA|NACHI|WG|WEG)\b/g," ")
     .replace(/\s+[-–—]\s+/g," ")
@@ -320,7 +323,7 @@ function ensureGroup(x){
 }
 function simRows(list,bodyEl,withMiss){
   for(const [s,i,miss] of list){const r=DATA[i],tr=document.createElement("tr");
-    cell(tr,Math.round(s*100)+"%","mono");cell(tr,r[0],"mono");
+    cell(tr,simPct(s),"mono");cell(tr,r[0],"mono");
     const td=cell(tr,r[1]);
     if(withMiss&&miss.length){const sp=document.createElement("div");sp.className="mut";sp.textContent="não consta: "+miss.join(", ");td.appendChild(sp)}
     cell(tr,r[2]);cell(tr,r[3]);cell(tr,labeled(GRUPOS,r[4]));cell(tr,r[5],"mono");bodyEl.appendChild(tr)}
@@ -542,22 +545,30 @@ function xmlRender(){
     td1.appendChild(m);tr.appendChild(td1);
     const td2=document.createElement("td");
     if(r.cands.length){
-      const sel=document.createElement("select");sel.style.cssText="width:100%;max-width:440px";sel.setAttribute("aria-label","Produto da base para "+r.desc);
-      r.cands.forEach(([s,i],ci)=>sel.appendChild(new Option(DATA[i][0]+" - "+DATA[i][1]+" ("+Math.round(s*100)+"%)",String(ci))));
-      sel.value=String(r.pick);
-      sel.onchange=()=>{r.pick=+sel.value;xmlRender()};
-      td2.appendChild(sel);
       const [,i,miss]=r.cands[r.pick],p=DATA[i];
+      if(r.auto){
+        const badge=document.createElement("span");badge.className="tag auto";badge.textContent=p[0]+" - "+p[1]+" ("+simPct(r.cands[r.pick][0])+") · uso automático";td2.appendChild(badge);
+      }else{
+        const sel=document.createElement("select");sel.style.cssText="width:100%;max-width:440px";sel.setAttribute("aria-label","Produto da base para "+r.desc);
+        r.cands.forEach(([score,j],ci)=>sel.appendChild(new Option(DATA[j][0]+" - "+DATA[j][1]+" ("+simPct(score)+")",String(ci))));
+        sel.value=String(r.pick);
+        sel.onchange=()=>{r.pick=+sel.value;xmlRender()};
+        td2.appendChild(sel);
+      }
       const d=document.createElement("div");d.className="mut";
       let t="Tipo "+p[2]+" · Grupo "+p[4]+" · NCM "+p[5]+" · UN "+p[3];
       if(miss.length)t+=" · não consta: "+miss.join(", ");
       d.textContent=t;td2.appendChild(d);
     }else{const e=document.createElement("span");e.className="blank";e.textContent="Nenhum similar com 85% ou mais";td2.appendChild(e)}
     tr.appendChild(td2);
-    const td3=document.createElement("td");td3.style.whiteSpace="nowrap";
-    const name="xact"+idx;
-    td3.appendChild(xmlRadio(name,"usar","Usar item",r.act==="usar",!r.cands.length,()=>{r.act="usar";xmlUpdate()}));
-    td3.appendChild(xmlRadio(name,"solicitar","Cadastrar",r.act==="solicitar",false,()=>{r.act="solicitar";xmlUpdate()}));
+    const td3=document.createElement("td");td3.style.whiteSpace=r.auto?"normal":"nowrap";
+    if(r.auto){
+      const badge=document.createElement("span");badge.className="tag auto";badge.textContent="Cadastro existente · automático";td3.appendChild(badge);
+    }else{
+      const name="xact"+idx;
+      td3.appendChild(xmlRadio(name,"usar","Usar item",r.act==="usar",!r.cands.length,()=>{r.act="usar";xmlUpdate()}));
+      td3.appendChild(xmlRadio(name,"solicitar","Cadastrar",r.act==="solicitar",false,()=>{r.act="solicitar";xmlUpdate()}));
+    }
     tr.appendChild(td3);body.appendChild(tr);
   });
   xmlUpdate();
@@ -593,7 +604,8 @@ async function importFiles(files){
   for(const p of all){
     const inf=String(p.inf||"").trim(),desc=nfeDescription(p.xprod,inf);
     const c=findSimilar(desc,5,MINSIM,1,true);
-    xrows.push({id:"xml-"+(++xmlSeq),desc,inf,ncm:p.ncm,un:p.un,q:p.q,cprod:p.cprod,nf:p.nf,forn:p.forn,cands:c,pick:0,act:c.length?"":"solicitar"});
+    const auto=c.length>0&&c[0][0]>0.90;
+    xrows.push({id:"xml-"+(++xmlSeq),desc,inf,ncm:p.ncm,un:p.un,q:p.q,cprod:p.cprod,nf:p.nf,forn:p.forn,cands:c,pick:0,auto,act:auto?"usar":c.length?"":"solicitar"});
     if(++k%10===0){$("xmlStatus").textContent="Comparando itens do lote… "+k+"/"+all.length;await new Promise(r=>setTimeout(r))}
   }
   $("xmlStatus").textContent=all.length+" item(ns) adicionado(s); "+xrows.length+" item(ns) acumulado(s)."+(errs.length?" Avisos: "+errs.join(" | "):"");

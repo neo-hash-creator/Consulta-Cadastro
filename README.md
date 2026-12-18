@@ -5,8 +5,8 @@ Página de consulta em HTML/JavaScript com servidor Python leve para evitar cada
 ## O que faz
 
 1. **Consulta** a base de produtos por descrição ou código, com busca de similares. O NCM é informativo e não participa da validação de correspondência.
-2. **Importa XML de NF-e** e combina xProd + infAdProd na descrição do item, removendo marcas reconhecidas antes da comparação e do cadastro. Só sugere correspondências com 85% de similaridade ou mais; o usuário confirma usar o código existente ou solicitar cadastro.
-   - **Usar item:** já existe, sai da lista de cadastro e entra na relação de códigos.
+2. **Importa XML de NF-e** e combina xProd + infAdProd na descrição, removendo marcas reconhecidas e rótulos como REF:. A partir de 85% sugere candidatos; acima de 90% usa automaticamente o cadastro mais similar. De 85% a 90%, deixa a decisão para o usuário.
+   - **Usar item:** confirmação manual entre 85% e 90%; acima de 90%, o código existente é usado automaticamente.
    - **Cadastrar:** permanece na lista de cadastro.
 3. **Solicita cadastro** de itens novos e monta a tabela `DESCRICAO, TIPO, UN, ARMAZEM, GRUPO, NCM`, com TIPO e GRUPO sugeridos (regras fixas + produtos parecidos da base).
 4. **Exporta e envia**: copiar, CSV, TXT ou envio automático do TXT anexado por SMTP; após envio confirmado, a lista é limpa.
